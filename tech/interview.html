@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -117,7 +117,7 @@ body{
     </div>
   </div>
 
-  <a href="index.html" class="back"><i class="fa-solid fa-arrow-left"></i> Voltar ao Backend Global</a>
+  <a href="index.html" class="back"><i class="fa-solid fa-arrow-left"></i> Back to Backend Global</a>
   <div id="syncStatus"><i class="fa-solid fa-cloud"></i><span>Connecting…</span></div>
 
   <div class="stats">
@@ -129,9 +129,9 @@ body{
 
   <div class="toolbar">
     <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" id="ivSearch" placeholder="Search topics (e.g. JWT, deadlock, Saga)…" autocomplete="off"></div>
-    <button class="btn" id="btnPending" onclick="togglePending()"><i class="fa-solid fa-filter"></i> Só pendentes</button>
-    <button class="btn" onclick="setAllOpen(true)"><i class="fa-solid fa-angles-down"></i> Expandir</button>
-    <button class="btn" onclick="setAllOpen(false)"><i class="fa-solid fa-angles-up"></i> Recolher</button>
+    <button class="btn" id="btnPending" onclick="togglePending()"><i class="fa-solid fa-filter"></i> Pending only</button>
+    <button class="btn" onclick="setAllOpen(true)"><i class="fa-solid fa-angles-down"></i> Expand</button>
+    <button class="btn" onclick="setAllOpen(false)"><i class="fa-solid fa-angles-up"></i> Collapse</button>
   </div>
 
   <div id="modules"></div>
@@ -144,7 +144,7 @@ body{
 // ===== Access gate (same as the other pages) =====
 const LOCK_KEY='bg_unlocked_v1', PASSCODE='020300';
 function checkLock(){ if(localStorage.getItem(LOCK_KEY)==='1'){document.getElementById('lockScreen').style.display='none';}else{document.getElementById('lockInput')?.focus();} }
-function tryUnlock(){ const i=document.getElementById('lockInput'); if(i.value.trim()===PASSCODE){localStorage.setItem(LOCK_KEY,'1');document.getElementById('lockScreen').style.display='none';}else{document.getElementById('lockErr').textContent='Código incorreto.';i.value='';} }
+function tryUnlock(){ const i=document.getElementById('lockInput'); if(i.value.trim()===PASSCODE){localStorage.setItem(LOCK_KEY,'1');document.getElementById('lockScreen').style.display='none';}else{document.getElementById('lockErr').textContent='Wrong code.';i.value='';} }
 document.getElementById('lockInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock();});
 checkLock();
 
@@ -198,8 +198,8 @@ function render(){
         <i class="fa-solid fa-chevron-down arrow"></i></summary>
       <div class="items">${vis.map(i=>`<label class="item${done.has(i.id)?' done':''}"><input type="checkbox" data-id="${i.id}"${done.has(i.id)?' checked':''}><span>${esc(i.t)}</span></label>`).join('')}</div>
     </details>`;
-  }).join('') || '<div class="empty">Nenhum tópico encontrado.</div>';
-  if(!shown && (q||onlyPending)) box.innerHTML='<div class="empty">'+(onlyPending&&!q?'Tudo concluído 🎉':'Nenhum tópico encontrado.')+'</div>';
+  }).join('') || '<div class="empty">No topics found.</div>';
+  if(!shown && (q||onlyPending)) box.innerHTML='<div class="empty">'+(onlyPending&&!q?'All done 🎉':'No topics found.')+'</div>';
   renderStats();
 }
 function renderStats(){

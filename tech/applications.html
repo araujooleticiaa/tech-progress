@@ -388,25 +388,25 @@ function axMsg(t,k){ const el=document.getElementById('axSaveMsg'); if(el){el.te
 
 async function axAdd(){
   axMsg('');
-  if(!sb){ axMsg('Cloud desconectado — não é possível salvar agora.','err'); return; }
+  if(!sb){ axMsg('Cloud disconnected — can\'t save right now.','err'); return; }
   const company=(document.getElementById('axCompany').value||'').trim();
   const role=(document.getElementById('axRole').value||'').trim();
-  if(!company||!role){ axMsg('Preencha ao menos a empresa e o cargo.','err'); return; }
+  if(!company||!role){ axMsg('Fill in at least the company and the role.','err'); return; }
   const payload={company,role,link:(document.getElementById('axLink').value||'').trim(),salary:(document.getElementById('axSalary').value||'').trim(),notes:(document.getElementById('axNotes').value||'').trim(),applied_date:document.getElementById('axDate').value||new Date().toISOString().slice(0,10),status:'Applied'};
   try{
     const res=await sb.from(AX_TABLE).insert(payload);
     if(res.error)throw res.error;
     ['axCompany','axRole','axLink','axSalary','axNotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     await axLoad();
-    axMsg('Aplicação adicionada.','ok');
-  }catch(e){ console.warn('save failed',e); axMsg('Erro ao salvar. As colunas company/role/link/salary/notes/status/applied_date existem na tabela "applications"?','err'); }
+    axMsg('Application added.','ok');
+  }catch(e){ console.warn('save failed',e); axMsg('Failed to save. Do the company/role/link/salary/notes/status/applied_date columns exist in the "applications" table?','err'); }
 }
 async function axSetStatus(id,status){
   if(!sb)return;
   const row=axRows.find(r=>r.id===id); if(!row)return;
   const prev=row.status; row.status=status; axRenderBoard();
   try{ const res=await sb.from(AX_TABLE).update({status}).eq('id',id); if(res.error)throw res.error; }
-  catch(e){ console.warn('status update failed',e); row.status=prev; axRenderBoard(); axMsg('Erro ao atualizar status.','err'); }
+  catch(e){ console.warn('status update failed',e); row.status=prev; axRenderBoard(); axMsg('Failed to update status.','err'); }
 }
 function axMove(id,dir){
   const row=axRows.find(r=>r.id===id); if(!row)return;
@@ -416,20 +416,20 @@ function axMove(id,dir){
 async function axDelete(id){
   if(!sb)return;
   try{ const res=await sb.from(AX_TABLE).delete().eq('id',id); if(res.error)throw res.error; closeEdit(); await axLoad(); }
-  catch(e){ console.warn('delete failed',e); axMsg('Erro ao excluir.','err'); }
+  catch(e){ console.warn('delete failed',e); axMsg('Failed to delete.','err'); }
 }
 async function axLoad(){
   const board=document.getElementById('axBoard'); if(!board)return;
   if(!sb){ board.innerHTML='<div class="pj-empty">Cloud desconectado.</div>'; return; }
   setStatus('Syncing…','fa-cloud','var(--text-3)');
-  board.innerHTML='<div class="pj-empty">Carregando…</div>';
+  board.innerHTML='<div class="pj-empty">Loading…</div>';
   try{
     const res=await sb.from(AX_TABLE).select('id,company,role,link,salary,notes,applied_date,status').order('applied_date',{ascending:false}).order('created_at',{ascending:false});
     if(res.error)throw res.error;
     axRows=res.data||[]; axRenderBoard();
     document.getElementById('axHeadCount').textContent=axRows.length;
     setStatus('Synced · '+new Date().toLocaleTimeString(),'fa-cloud-check','var(--green)');
-  }catch(e){ console.warn('load failed',e); board.innerHTML='<div class="pj-empty">Erro ao carregar — a tabela "applications" existe no Supabase?</div>'; setStatus('Cloud error — check table & policies','fa-triangle-exclamation','var(--amber)'); }
+  }catch(e){ console.warn('load failed',e); board.innerHTML='<div class="pj-empty">Failed to load — does the "applications" table exist in Supabase?</div>'; setStatus('Cloud error — check table & policies','fa-triangle-exclamation','var(--amber)'); }
 }
 function axCardHTML(r){
   const st=(r.status||'Applied'), idx=AX_STATUSES.indexOf(st);
@@ -487,13 +487,13 @@ function openEdit(id){
 function closeEdit(){ modalBg.classList.remove('show'); }
 async function axSaveEdit(id){
   const r=axRows.find(x=>x.id===id); if(!r)return;
-  if(!sb){ document.getElementById('edMsg').textContent='Cloud desconectado.'; return; }
+  if(!sb){ document.getElementById('edMsg').textContent='Cloud disconnected.'; return; }
   const upd={company:(document.getElementById('edCompany').value||'').trim(),role:(document.getElementById('edRole').value||'').trim(),link:(document.getElementById('edLink').value||'').trim(),salary:(document.getElementById('edSalary').value||'').trim(),notes:(document.getElementById('edNotes').value||'').trim(),applied_date:document.getElementById('edDate').value||r.applied_date,status:document.getElementById('edStatus').value};
-  if(!upd.company||!upd.role){ document.getElementById('edMsg').innerHTML='<span style="color:var(--pink)">Empresa e cargo são obrigatórios.</span>'; return; }
+  if(!upd.company||!upd.role){ document.getElementById('edMsg').innerHTML='<span style="color:var(--pink)">Company and role are required.</span>'; return; }
   try{
     const res=await sb.from(AX_TABLE).update(upd).eq('id',id); if(res.error)throw res.error;
     Object.assign(r,upd); axRenderBoard(); closeEdit();
-  }catch(e){ console.warn('edit save failed',e); document.getElementById('edMsg').innerHTML='<span style="color:var(--pink)">Erro ao salvar. As colunas salary/notes existem na tabela?</span>'; }
+  }catch(e){ console.warn('edit save failed',e); document.getElementById('edMsg').innerHTML='<span style="color:var(--pink)">Failed to save. Do the salary/notes columns exist in the table?</span>'; }
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeEdit()});
 

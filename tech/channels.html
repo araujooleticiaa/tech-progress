@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Canais &amp; Recursos · Backend Global</title>
+<title>Channels &amp; Resources · Backend Global</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -100,42 +100,42 @@ body{
   <div class="top">
     <div class="brand">
       <div class="logo">📺</div>
-      <div><h1>Canais &amp; Recursos</h1><p>Sua biblioteca de canais · Leticia</p></div>
+      <div><h1>Channels &amp; Resources</h1><p>Your channel library · Leticia</p></div>
     </div>
     <div class="streak">
       <i class="fa-brands fa-youtube"></i>
-      <div><b id="chHeadCount">0</b><span>canais</span></div>
+      <div><b id="chHeadCount">0</b><span>channels</span></div>
     </div>
   </div>
 
-  <a href="index.html" class="back"><i class="fa-solid fa-arrow-left"></i> Voltar ao Backend Global</a>
+  <a href="index.html" class="back"><i class="fa-solid fa-arrow-left"></i> Back to Backend Global</a>
   <div id="syncStatus"><i class="fa-solid fa-cloud"></i><span>Connecting…</span></div>
 
   <div class="panel">
-    <h2>Adicionar canal</h2>
-    <p>Cole o link de um canal (YouTube, podcast, etc.) e escolha um tema. Digite um tema novo para criar uma coluna nova. Salva no Supabase.</p>
+    <h2>Add a channel</h2>
+    <p>Paste a channel link (YouTube, podcast, etc.) and pick a topic. Type a new topic to create a new column. Saved to Supabase.</p>
     <div class="form-grid">
       <div class="field">
-        <label for="chCat">Tema (coluna)</label>
-        <input type="text" id="chCat" list="chCatOptions" placeholder="Ex: .NET / Tech — ou um tema novo" autocomplete="off">
+        <label for="chCat">Topic (column)</label>
+        <input type="text" id="chCat" list="chCatOptions" placeholder="E.g. .NET / Tech — or a new topic" autocomplete="off">
         <datalist id="chCatOptions"></datalist>
       </div>
       <div class="field">
-        <label for="chUrl">URL do canal</label>
-        <input type="text" id="chUrl" placeholder="https://www.youtube.com/@canal">
+        <label for="chUrl">Channel URL</label>
+        <input type="text" id="chUrl" placeholder="https://www.youtube.com/@channel">
       </div>
       <div class="field">
-        <label for="chLabelInput">Nome (opcional — senão uso o @handle)</label>
-        <input type="text" id="chLabelInput" placeholder="Ex: Nick Chapsas">
+        <label for="chLabelInput">Name (optional — otherwise the @handle is used)</label>
+        <input type="text" id="chLabelInput" placeholder="E.g. Nick Chapsas">
       </div>
       <div class="field act">
-        <button class="btn primary" id="chAddBtn" onclick="chAdd()"><i class="fa-solid fa-plus"></i> Adicionar</button>
+        <button class="btn primary" id="chAddBtn" onclick="chAdd()"><i class="fa-solid fa-plus"></i> Add</button>
       </div>
     </div>
     <div class="pj-msg" id="chSaveMsg"></div>
   </div>
 
-  <div class="cols" id="chCols"><div class="pj-empty">Carregando…</div></div>
+  <div class="cols" id="chCols"><div class="pj-empty">Loading…</div></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -143,7 +143,7 @@ body{
 // ===== Access gate (same as the other pages) =====
 const LOCK_KEY='bg_unlocked_v1', PASSCODE='020300';
 function checkLock(){ if(localStorage.getItem(LOCK_KEY)==='1'){document.getElementById('lockScreen').style.display='none';}else{document.getElementById('lockInput')?.focus();} }
-function tryUnlock(){ const i=document.getElementById('lockInput'); if(i.value.trim()===PASSCODE){localStorage.setItem(LOCK_KEY,'1');document.getElementById('lockScreen').style.display='none';}else{document.getElementById('lockErr').textContent='Código incorreto.';i.value='';} }
+function tryUnlock(){ const i=document.getElementById('lockInput'); if(i.value.trim()===PASSCODE){localStorage.setItem(LOCK_KEY,'1');document.getElementById('lockScreen').style.display='none';}else{document.getElementById('lockErr').textContent='Wrong code.';i.value='';} }
 document.getElementById('lockInput')?.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock();});
 checkLock();
 
@@ -154,10 +154,11 @@ let sb=null; try{ if(window.supabase) sb=window.supabase.createClient(SB_URL,SB_
 function setStatus(msg,icon,color){ const el=document.getElementById('syncStatus'); if(!el)return; el.innerHTML='<i class="fa-solid '+icon+'"></i><span>'+msg+'</span>'; el.style.color=color||'var(--text-3)'; }
 if(!sb) setStatus('Cloud off — this device only','fa-cloud-slash','var(--amber)');
 
-// ===== Canais & Recursos (Supabase table: channels) =====
+// ===== Channels & Resources (Supabase table: channels) =====
 const CH_TABLE='channels';
-const CH_CATS=['.NET / Tech','Better Life','Training','Audiobooks','Aleatórios'];
-const CH_EMOJI={'.NET / Tech':'🖥️','Better Life':'🌱','Training':'🏋️','Audiobooks':'🎧','Aleatórios':'🎲'};
+const CH_CATS=['.NET / Tech','Better Life','Training','Audiobooks','Random'];
+const CH_ALIAS={'Aleatórios':'Random'}; // old Portuguese category names still stored in Supabase
+const CH_EMOJI={'.NET / Tech':'🖥️','Better Life':'🌱','Training':'🏋️','Audiobooks':'🎧','Random':'🎲'};
 // Same seed as index.html: only used if the table is empty and nothing was seeded before.
 const CH_DEFAULTS=[
   ['.NET / Tech','https://www.youtube.com/@Fireship/videos'],
@@ -177,7 +178,7 @@ const CH_DEFAULTS=[
   ['Training','https://www.youtube.com/@just-merk'],
   ['Training','https://www.youtube.com/@finlayedwards6877'],
   ['Audiobooks','https://www.youtube.com/@eeaudiobooks/'],
-  ['Aleatórios','https://www.youtube.com/@30MinEnglishPod'],
+  ['Random','https://www.youtube.com/@30MinEnglishPod'],
 ];
 let chRows=[];
 function chEscape(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -194,7 +195,7 @@ function chSafeUrl(u){ return /^https?:\/\//i.test(u)?u:'#'; }
 function chRender(){
   const box=document.getElementById('chCols'); if(!box)return;
   document.getElementById('chHeadCount').textContent=chRows.length;
-  if(chRows.length===0){ box.innerHTML='<div class="pj-empty">Nenhum canal ainda. Adicione o primeiro acima.</div>'; return; }
+  if(chRows.length===0){ box.innerHTML='<div class="pj-empty">No channels yet. Add the first one above.</div>'; return; }
   const cats=[...new Set(chRows.map(r=>r.category))].sort((a,b)=>{
     const oa=chCatOrder(a),ob=chCatOrder(b); return oa!==ob?oa-ob:a.localeCompare(b);
   });
@@ -205,8 +206,8 @@ function chRender(){
         <div class="ch-item">
           <i class="fa-brands fa-youtube"></i>
           <a href="${chEscape(chSafeUrl(r.url))}" target="_blank" rel="noopener" title="${chEscape(r.url)}">${chEscape(chLabel(r))}</a>
-          <button onclick="chCopy('${r.id}')" title="Copiar link"><i class="fa-solid fa-copy"></i></button>
-          <button class="ch-del" onclick="chDelete('${r.id}')" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+          <button onclick="chCopy('${r.id}')" title="Copy link"><i class="fa-solid fa-copy"></i></button>
+          <button class="ch-del" onclick="chDelete('${r.id}')" title="Delete"><i class="fa-solid fa-trash"></i></button>
         </div>`).join('')+`</div>`;
   }).join('');
   const dl=document.getElementById('chCatOptions');
@@ -214,7 +215,7 @@ function chRender(){
 }
 function chCopy(id){
   const r=chRows.find(x=>String(x.id)===String(id)); if(!r)return;
-  try{ navigator.clipboard.writeText(r.url); chMsg('Link copiado ✓','ok'); }catch(e){}
+  try{ navigator.clipboard.writeText(r.url); chMsg('Link copied ✓','ok'); }catch(e){}
 }
 async function chSeedIfEmpty(){
   if(!sb) return;
@@ -227,7 +228,7 @@ async function chSeedIfEmpty(){
 }
 async function chLoad(){
   const box=document.getElementById('chCols'); if(!box)return;
-  if(!sb){ box.innerHTML='<div class="pj-empty">Cloud desconectado — conecte o Supabase para ver os canais.</div>'; return; }
+  if(!sb){ box.innerHTML='<div class="pj-empty">Cloud disconnected — connect Supabase to see the channels.</div>'; return; }
   setStatus('Syncing…','fa-cloud','var(--text-3)');
   try{
     const q=()=>sb.from(CH_TABLE).select('id,category,url,label,created_at').order('created_at',{ascending:true});
@@ -235,47 +236,47 @@ async function chLoad(){
     if((res.data||[]).length===0 && localStorage.getItem('ch_seeded')!=='1'){
       await chSeedIfEmpty(); res=await q(); if(res.error)throw res.error;
     }
-    chRows=res.data||[]; chRender();
+    chRows=(res.data||[]).map(r=>({...r,category:CH_ALIAS[r.category]||r.category})); chRender();
     setStatus('Synced · '+new Date().toLocaleTimeString(),'fa-cloud-check','var(--green)');
   }catch(e){
     console.warn('channel load failed',e);
-    box.innerHTML='<div class="pj-empty">Erro ao carregar — a tabela "channels" existe no Supabase?</div>';
+    box.innerHTML='<div class="pj-empty">Failed to load — does the "channels" table exist in Supabase?</div>';
     setStatus('Cloud error — check table & policies','fa-triangle-exclamation','var(--amber)');
   }
 }
 async function chAdd(){
   chMsg('');
-  if(!sb){ chMsg('Cloud desconectado — não é possível salvar agora.','err'); return; }
+  if(!sb){ chMsg('Cloud disconnected — can\'t save right now.','err'); return; }
   const cat=(document.getElementById('chCat').value||'').trim();
   const url=(document.getElementById('chUrl').value||'').trim();
   const label=(document.getElementById('chLabelInput').value||'').trim();
-  if(!cat){ chMsg('Escolha ou digite um tema (coluna).','err'); return; }
-  if(!url){ chMsg('Cole a URL do canal.','err'); return; }
+  if(!cat){ chMsg('Pick or type a topic (column).','err'); return; }
+  if(!url){ chMsg('Paste the channel URL.','err'); return; }
   const btn=document.getElementById('chAddBtn');
-  btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Salvando…';
+  btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Saving…';
   try{
     const res=await sb.from(CH_TABLE).insert([{category:cat,url,label}]);
     if(res.error)throw res.error;
     document.getElementById('chUrl').value='';
     document.getElementById('chLabelInput').value='';
     await chLoad();
-    chMsg('Canal adicionado ✓','ok');
+    chMsg('Channel added ✓','ok');
   }catch(e){
     console.warn('channel add failed',e);
-    chMsg('Erro ao salvar no Supabase. A tabela "channels" existe?','err');
+    chMsg('Failed to save to Supabase. Does the "channels" table exist?','err');
   }finally{
-    btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-plus"></i> Adicionar';
+    btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-plus"></i> Add';
   }
 }
 async function chDelete(id){
   if(!sb)return;
   const r=chRows.find(x=>String(x.id)===String(id));
-  if(r && !confirm('Excluir "'+chLabel(r)+'"?')) return;
+  if(r && !confirm('Delete "'+chLabel(r)+'"?')) return;
   try{
     const res=await sb.from(CH_TABLE).delete().eq('id',id);
     if(res.error)throw res.error;
     await chLoad();
-  }catch(e){ console.warn('channel delete failed',e); chMsg('Erro ao excluir.','err'); }
+  }catch(e){ console.warn('channel delete failed',e); chMsg('Failed to delete.','err'); }
 }
 ['chCat','chUrl','chLabelInput'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter')chAdd();}));
 chLoad();
