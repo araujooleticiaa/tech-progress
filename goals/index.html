@@ -52,6 +52,7 @@ body{
 input[type=date],input[type=number]{background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;padding:.5rem .7rem;border-radius:10px;color-scheme:dark}
 input:focus{outline:none;border-color:var(--accent)}
 .checkin{display:grid;grid-template-columns:1.3fr 1fr;gap:1.2rem}
+.tmcol{display:flex;flex-direction:column;gap:1rem}
 .tm{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem}
 .tm .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tm .big{font-size:28px;font-weight:800;margin:.2rem 0 .7rem;font-family:'JetBrains Mono',monospace}
@@ -152,21 +153,35 @@ input:focus{outline:none;border-color:var(--accent)}
         <button class="btn icon" onclick="shiftDay(-1)" title="Previous day"><i class="fa-solid fa-chevron-left"></i></button>
         <input type="date" id="ciDate" onchange="renderCheckin()">
         <button class="btn icon" onclick="shiftDay(1)" title="Next day"><i class="fa-solid fa-chevron-right"></i></button>
+        <button class="btn" onclick="goToday()" title="Jump to today"><i class="fa-solid fa-calendar-day"></i> Today</button>
       </div>
     </div>
     <div class="checkin">
-      <div class="tm">
-        <div class="muted"><i class="fa-solid fa-person-walking"></i> Treadmill on this day</div>
-        <div class="big" id="ciTread">0h 00m</div>
-        <div class="row">
-          <button class="btn" onclick="addTread(-30)">−30m</button>
-          <button class="btn" onclick="addTread(30)">+30m</button>
-          <button class="btn" onclick="addTread(60)">+1h</button>
-          <button class="btn" onclick="addTread(120)">+2h</button>
-          <input type="number" id="ciTreadSet" min="0" step="5" placeholder="min" style="width:80px">
-          <button class="btn" onclick="setTreadFromInput()">Set</button>
+      <div class="tmcol">
+        <div class="tm">
+          <div class="muted"><i class="fa-solid fa-person-walking"></i> Treadmill on this day</div>
+          <div class="big" id="ciTread">0h 00m</div>
+          <div class="row">
+            <button class="btn" onclick="addTread(-30)">−30m</button>
+            <button class="btn" onclick="addTread(30)">+30m</button>
+            <button class="btn" onclick="addTread(60)">+1h</button>
+            <button class="btn" onclick="addTread(120)">+2h</button>
+            <input type="number" id="ciTreadSet" min="0" step="5" placeholder="min" style="width:80px">
+            <button class="btn" onclick="setTreadFromInput()">Set</button>
+          </div>
         </div>
-        <div class="muted" style="margin-top:.8rem" id="ciPassive">Passive English on this day: –</div>
+        <div class="tm">
+          <div class="muted"><i class="fa-solid fa-headphones"></i> Passive English on this day <span style="opacity:.7">· also shows in Tech › Focus time</span></div>
+          <div class="big" id="ciPassive">0h 00m</div>
+          <div class="row">
+            <button class="btn" onclick="addPassive(-30)">−30m</button>
+            <button class="btn" onclick="addPassive(30)">+30m</button>
+            <button class="btn" onclick="addPassive(60)">+1h</button>
+            <button class="btn" onclick="addPassive(120)">+2h</button>
+            <input type="number" id="ciPassiveSet" min="0" step="5" placeholder="min" style="width:80px">
+            <button class="btn" onclick="setPassiveFromInput()">Set</button>
+          </div>
+        </div>
       </div>
       <div class="chips" id="chips"></div>
     </div>
@@ -191,10 +206,10 @@ input:focus{outline:none;border-color:var(--accent)}
   </div>
 
   <div class="charts">
-    <div class="panel"><div class="ph"><h2><i class="fa-solid fa-chart-column"></i> Weekly score</h2><span class="muted">last 12 weeks</span></div><div class="cbox"><canvas id="chScore"></canvas></div></div>
+    <div class="panel"><div class="ph"><h2><i class="fa-solid fa-chart-column"></i> Weekly score</h2><span class="muted">13 weeks · from 7 Dec</span></div><div class="cbox"><canvas id="chScore"></canvas></div></div>
     <div class="panel"><div class="ph"><h2><i class="fa-solid fa-person-walking"></i> Treadmill hours</h2><span class="muted">goal 10h · stretch 20h</span></div><div class="cbox"><canvas id="chTread"></canvas></div></div>
     <div class="panel"><div class="ph"><h2><i class="fa-solid fa-headphones"></i> Passive English hours</h2><span class="muted">goal 20h · stretch 34h</span></div><div class="cbox"><canvas id="chPassive"></canvas></div></div>
-    <div class="panel"><div class="ph"><h2><i class="fa-solid fa-seedling"></i> Consistency</h2><span class="muted">goals touched per day · 16 weeks</span></div>
+    <div class="panel"><div class="ph"><h2><i class="fa-solid fa-seedling"></i> Consistency</h2><span class="muted">goals touched per day · since 7 Dec</span></div>
       <div class="heat" id="heat"></div>
       <div class="legend">less <i style="background:var(--bg-2);border:1px solid var(--border)"></i><i style="background:rgba(62,224,138,.25)"></i><i style="background:rgba(62,224,138,.5)"></i><i style="background:rgba(62,224,138,.78)"></i><i style="background:var(--green)"></i> more</div>
     </div>
@@ -220,7 +235,7 @@ const GOALS=[
   {id:'boxe',    name:'Boxing',         icon:'fa-hand-fist',      color:'var(--red)',    goal:2,  unit:'x', src:'check-in'},
   {id:'preply',  name:'Preply class',   icon:'fa-chalkboard-user',color:'var(--accent-2)',goal:5, unit:'x', src:'check-in'},
   {id:'solo',    name:'Solo English',   icon:'fa-book-open',      color:'var(--amber)',  goal:7,  unit:'d', src:'30 min · check-in'},
-  {id:'passive', name:'Passive English',icon:'fa-headphones',     color:'var(--teal)',   goal:20, stretch:34, unit:'h', src:'from Tech · Focus time'},
+  {id:'passive', name:'Passive English',icon:'fa-headphones',     color:'var(--teal)',   goal:20, stretch:34, unit:'h', src:'check-in · synced with Tech'},
 ];
 const TOGGLES=[
   {id:'treino', name:'Gym',          sub:'synced with Challenge'},
@@ -252,13 +267,19 @@ function fmtH(m){ const h=(m||0)/60; return (Math.round(h*10)/10).toString().rep
 function shortDate(s){ const d=parseISO(s); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}); }
 
 const TODAY=localISO();
-const HIST_WEEKS=16;
-const RANGE_START=addDays(mondayOf(TODAY),-7*(HIST_WEEKS-1));
+// The plan starts on Monday 7 Dec 2026 — nothing before this date is loaded or counted.
+const PLAN_START='2026-12-07';
+const PLAN_WEEKS=13;
+const RANGE_START=PLAN_START;
+const CUR_MON = mondayOf(TODAY)<PLAN_START ? PLAN_START : mondayOf(TODAY);
+const PLAN_MONS=Array.from({length:PLAN_WEEKS},(_,i)=>addDays(PLAN_START,7*i));
+const CUR_IDX=Math.max(0,PLAN_MONS.indexOf(CUR_MON));
 
 // ===================== STATE =====================
 // data[date] = {tread:min, passive:min, treino:bool, boxe:bool, preply:bool, solo:bool}
 let data={};
 let weekOffset=0;
+let passiveRows={}; // date -> time_entries rows (Passive study)
 function day(d){ return data[d]||(data[d]={tread:0,passive:0}); }
 
 async function loadAll(){
@@ -269,7 +290,7 @@ async function loadAll(){
     const [tr,hb,te]=await Promise.all([
       sb.from('fitness_log').select('cid,entry_date,num1').eq('kind','treadmill').gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
-      sb.from('time_entries').select('entry_date,project,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
+      sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     (tr.data||[]).forEach(r=>{ day(r.entry_date).tread=+r.num1||0; });
@@ -277,7 +298,7 @@ async function loadAll(){
       if(r.person===PERSON && r.habit_id==='treino') day(r.log_date).treino=true;
       if(r.person===PERSON_G && ['boxe','preply','solo'].includes(r.habit_id)) day(r.log_date)[r.habit_id]=true;
     });
-    (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); });
+    passiveRows={}; (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); (passiveRows[r.entry_date]=passiveRows[r.entry_date]||[]).push(r); });
     setSync('fa-cloud','Synced · '+new Date().toLocaleTimeString(),'var(--teal)');
   }catch(e){ console.warn('load failed',e); setSync('fa-triangle-exclamation','Could not sync — '+(e.message||e),'var(--amber)'); }
   renderAll();
@@ -304,10 +325,48 @@ async function toggleHabit(id){
     : await sb.from('habit_logs').delete().match({person,habit_id:id,log_date:date});
   setSync(res.error?'fa-triangle-exclamation':'fa-cloud',res.error?'Save failed — '+res.error.message:'Saved · '+new Date().toLocaleTimeString(),res.error?'var(--amber)':'var(--teal)');
 }
+// Passive English writes to time_entries (project 'Passive study') — the same table Tech › Focus time reads.
+// Adding creates a block that ends now (or 21:00 on another day); removing trims the latest blocks of that day.
+function pad(n){ return String(n).padStart(2,'0'); }
+function hm(min){ min=((min%1440)+1440)%1440; return pad(Math.floor(min/60))+':'+pad(min%60); }
+function hmToMin(s){ const m=/^(\d{1,2}):(\d{2})/.exec(s||''); return m?(+m[1])*60+(+m[2]):null; }
+let passiveBusy=false;
+async function changePassive(date,delta){
+  if(!sb||!delta||passiveBusy) return;
+  passiveBusy=true;
+  try{
+    if(delta>0){
+      const now=new Date(); const end = date===TODAY ? now.getHours()*60+now.getMinutes() : 21*60;
+      const res=await sb.from('time_entries').insert({entry_date:date,project:'Passive study',start_time:hm(end-delta),end_time:hm(end),minutes:delta});
+      if(res.error) throw res.error;
+    }else{
+      let left=-delta;
+      const rows=(passiveRows[date]||[]).slice().sort((a,b)=>String(b.end_time||'').localeCompare(String(a.end_time||'')));
+      for(const r of rows){
+        if(left<=0) break;
+        const m=+r.minutes||0;
+        if(m>left){
+          const st=hmToMin(r.start_time);
+          const upd={minutes:m-left}; if(st!=null) upd.start_time=hm(st+left);
+          const res=await sb.from('time_entries').update(upd).eq('id',r.id); if(res.error) throw res.error;
+          left=0;
+        }else{
+          const res=await sb.from('time_entries').delete().eq('id',r.id); if(res.error) throw res.error;
+          left-=m;
+        }
+      }
+    }
+    await loadAll();
+  }catch(e){ console.warn('passive save failed',e); setSync('fa-triangle-exclamation','Save failed — '+(e.message||e),'var(--amber)'); }
+  passiveBusy=false;
+}
+function addPassive(delta){ const d=document.getElementById('ciDate').value||TODAY; const cur=day(d).passive; if(cur+delta<0) delta=-cur; changePassive(d,delta); }
+function setPassiveFromInput(){ const d=document.getElementById('ciDate').value||TODAY; const v=parseInt(document.getElementById('ciPassiveSet').value,10); if(isNaN(v)||v<0) return; document.getElementById('ciPassiveSet').value=''; changePassive(d,v-day(d).passive); }
 function addTread(delta){ const d=document.getElementById('ciDate').value||TODAY; saveTread(d,day(d).tread+delta); }
 function setTreadFromInput(){ const d=document.getElementById('ciDate').value||TODAY; const v=parseInt(document.getElementById('ciTreadSet').value,10); if(isNaN(v)||v<0) return; document.getElementById('ciTreadSet').value=''; saveTread(d,v); }
-function shiftDay(n){ const el=document.getElementById('ciDate'); el.value=addDays(el.value||TODAY,n); renderCheckin(); }
-function shiftWeek(n){ weekOffset=Math.min(0,Math.max(-(HIST_WEEKS-1),weekOffset+n)); renderWeek(); }
+function shiftDay(n){ const el=document.getElementById('ciDate'); const v=addDays(el.value||TODAY,n); if(v<PLAN_START) return; el.value=v; renderCheckin(); }
+function goToday(){ document.getElementById('ciDate').value = TODAY<PLAN_START ? PLAN_START : TODAY; renderCheckin(); }
+function shiftWeek(n){ weekOffset=Math.min(PLAN_WEEKS-1-CUR_IDX,Math.max(-CUR_IDX,weekOffset+n)); renderWeek(); }
 
 // ===================== SCORING =====================
 function weekTotals(mon){
@@ -328,19 +387,19 @@ function streak(){ let d=TODAY; if(!touched(d)) d=addDays(d,-1); let n=0; while(
 function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); document.getElementById('streakNum').textContent=streak(); }
 
 function renderStats(){
-  const t=weekTotals(mondayOf(TODAY)), p=weekScore(t);
+  const t=weekTotals(CUR_MON), p=weekScore(t);
   const st=document.getElementById('stScore'); st.textContent=Math.round(p*100)+'%'; st.style.color=p>=.9?'var(--green)':p>=.7?'var(--amber)':'var(--red)';
   document.getElementById('stTread').innerHTML=`${fmtH(t.tread)}h <small>/ 10h</small>`;
   document.getElementById('stPassive').innerHTML=`${fmtH(t.passive)}h <small>/ 20h</small>`;
-  let good=0,total=0; for(let i=1;i<HIST_WEEKS;i++){ const m=addDays(mondayOf(TODAY),-7*i); const tt=weekTotals(m); if(weekDays(m).some(touched)){ total++; if(weekScore(tt)>=.9) good++; } }
+  let good=0,total=0; PLAN_MONS.slice(0,CUR_IDX).forEach(m=>{ total++; if(weekScore(weekTotals(m))>=.9) good++; });
   document.getElementById('stBest').innerHTML=`${good} <small>/ ${total}</small>`;
 }
 
 function renderCheckin(){
-  const el=document.getElementById('ciDate'); if(!el.value) el.value=TODAY;
+  const el=document.getElementById('ciDate'); el.min=PLAN_START; if(!el.value||el.value<PLAN_START) el.value=TODAY<PLAN_START?PLAN_START:TODAY;
   const d=el.value, x=data[d]||{};
   document.getElementById('ciTread').innerHTML=`${fmtMin(x.tread)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
-  document.getElementById('ciPassive').innerHTML=`<i class="fa-solid fa-headphones"></i> Passive English on this day: <b style="color:var(--text)">${fmtMin(x.passive)}</b> · log it in <a href="../tech/index.html" style="color:var(--teal)">Tech › Focus time</a>`;
+  document.getElementById('ciPassive').innerHTML=`${fmtMin(x.passive)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
   document.getElementById('chips').innerHTML=TOGGLES.map(t=>`
     <div class="chip ${x[t.id]?'on':''}" onclick="toggleHabit('${t.id}')">
       <i class="box fa-solid fa-check"></i><div>${t.name}<span class="sub">${t.sub}</span></div>
@@ -348,8 +407,8 @@ function renderCheckin(){
 }
 
 function renderWeek(){
-  const mon=addDays(mondayOf(TODAY),7*weekOffset), days=weekDays(mon), t=weekTotals(mon);
-  document.getElementById('weekLbl').textContent = weekOffset===0 ? `This week · ${shortDate(mon)}` : `${shortDate(mon)} – ${shortDate(days[6])}`;
+  const mon=addDays(CUR_MON,7*weekOffset), days=weekDays(mon), t=weekTotals(mon);
+  document.getElementById('weekLbl').textContent = `Week ${CUR_IDX+weekOffset+1} of ${PLAN_WEEKS} · ${shortDate(mon)}`;
   document.getElementById('goals').innerHTML=GOALS.map(g=>{
     const v=goalValue(g,t), shown=g.unit==='h'?Math.floor(v):v;
     const maxSq=g.stretch||g.goal;
@@ -380,24 +439,24 @@ function renderWeek(){
 let charts={};
 function renderCharts(){
   if(!window.Chart) return;
-  const weeks=Array.from({length:12},(_,i)=>addDays(mondayOf(TODAY),-7*(11-i)));
-  const labels=weeks.map(shortDate);
+  const weeks=PLAN_MONS;
+  const labels=weeks.map((m,i)=>'W'+(i+1));
   const tots=weeks.map(weekTotals);
-  const scores=tots.map(t=>Math.round(weekScore(t)*100));
-  const tread=tots.map(t=>Math.round(t.tread/6)/10);
-  const passive=tots.map(t=>Math.round(t.passive/6)/10);
+  const scores=tots.map((t,i)=>weeks[i]>CUR_MON?null:Math.round(weekScore(t)*100));
+  const tread=tots.map((t,i)=>weeks[i]>CUR_MON?null:Math.round(t.tread/6)/10);
+  const passive=tots.map((t,i)=>weeks[i]>CUR_MON?null:Math.round(t.passive/6)/10);
   Chart.defaults.color='#9aa4bd'; Chart.defaults.font.family="'Inter',sans-serif"; Chart.defaults.borderColor='rgba(37,45,64,.8)';
   const line=(v,c,label)=>({type:'line',label,data:labels.map(()=>v),borderColor:c,borderDash:[6,5],borderWidth:1.5,pointRadius:0,fill:false});
   const base={maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1c2436',borderColor:'#2f3b57',borderWidth:1}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(37,45,64,.7)'}}}};
   const mk=(id,cfg)=>{ if(charts[id]) charts[id].destroy(); charts[id]=new Chart(document.getElementById(id),cfg); };
-  mk('chScore',{type:'bar',data:{labels,datasets:[{data:scores,backgroundColor:scores.map(v=>v>=90?'#3ee08a':v>=70?'#ffb43d':'#ff5b6e'),borderRadius:6},line(90,'#3ee08a','90%')]},options:{...base,scales:{...base.scales,y:{...base.scales.y,max:100,ticks:{callback:v=>v+'%'}}}}});
+  mk('chScore',{type:'bar',data:{labels,datasets:[{data:scores,backgroundColor:scores.map(v=>v==null?'transparent':v>=90?'#3ee08a':v>=70?'#ffb43d':'#ff5b6e'),borderRadius:6},line(90,'#3ee08a','90%')]},options:{...base,scales:{...base.scales,y:{...base.scales.y,max:100,ticks:{callback:v=>v+'%'}}}}});
   mk('chTread',{type:'bar',data:{labels,datasets:[{data:tread,backgroundColor:'rgba(91,140,255,.75)',borderRadius:6,label:'hours'},line(10,'#3ee08a','goal'),line(20,'#28d9b0','stretch')]},options:{...base,scales:{...base.scales,y:{...base.scales.y,suggestedMax:22,ticks:{callback:v=>v+'h'}}}}});
   mk('chPassive',{type:'bar',data:{labels,datasets:[{data:passive,backgroundColor:'rgba(40,217,176,.7)',borderRadius:6,label:'hours'},line(20,'#3ee08a','goal'),line(34,'#28d9b0','stretch')]},options:{...base,scales:{...base.scales,y:{...base.scales.y,suggestedMax:36,ticks:{callback:v=>v+'h'}}}}});
 }
 
 function renderHeat(){
   const start=RANGE_START, cells=[];
-  for(let i=0;i<HIST_WEEKS*7;i++){
+  for(let i=0;i<PLAN_WEEKS*7;i++){
     const d=addDays(start,i), n=touched(d);
     const lvl = d>TODAY ? 'fut' : n===0?'':n<=1?'l1':n<=2?'l2':n<=4?'l3':'l4';
     cells.push(`<i class="${lvl}" title="${shortDate(d)} · ${n} goal${n===1?'':'s'}"></i>`);
