@@ -24,12 +24,12 @@ body{
     radial-gradient(1000px 500px at 0% 10%, rgba(91,140,255,.14), transparent 50%),
     var(--bg);
   color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;display:flex;align-items:center;justify-content:center;padding:2rem 1.3rem}
-.wrap{width:100%;max-width:1100px}
+.wrap{width:100%;max-width:760px}
 .head{text-align:center;margin-bottom:2.4rem}
 .head .logo{width:64px;height:64px;border-radius:19px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 1rem;box-shadow:0 10px 34px rgba(91,140,255,.42)}
 .head h1{font-size:26px;font-weight:800;letter-spacing:-.02em}
 .head p{font-size:14px;color:var(--text-2);margin-top:6px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
 .card{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--card),var(--card-2));border:1px solid var(--border);border-radius:var(--radius);padding:1.6rem 1.5rem;text-decoration:none;color:var(--text);transition:transform .25s,border-color .25s,box-shadow .25s;display:flex;flex-direction:column;min-height:200px}
 .card::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
 .card:hover{transform:translateY(-5px);border-color:var(--cb);box-shadow:0 18px 44px rgba(0,0,0,.45)}
@@ -43,7 +43,6 @@ body{
 .card.chal{--c:#3ee08a;--cb:#3ee08a;--cbg:rgba(62,224,138,.15)}
 .card.goals{--c:#28d9b0;--cb:#28d9b0;--cbg:rgba(40,217,176,.15)}
 .foot{text-align:center;margin-top:2.2rem;font-size:12px;color:var(--text-3)}
-@media(max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.card{min-height:0}}
 /* lock */
 .lock-screen{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:1.5rem}
@@ -83,18 +82,6 @@ body{
       <p>.NET → international job. English fluency, DSA/LeetCode, system design, interviews & job pipeline.</p>
       <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
     </a>
-    <a class="card diet" href="diet/index.html">
-      <div class="ic">🥗</div>
-      <h2>Diet Progress</h2>
-      <p>Nutrition, meals and daily eating plan — track what fuels the rest.</p>
-      <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
-    </a>
-    <a class="card chal" href="challenge/index.html">
-      <div class="ic">🏋️‍♀️</div>
-      <h2>Challenge</h2>
-      <p>Body in progress — gym, walking & rowing. Workouts and movement streak.</p>
-      <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
-    </a>
     <a class="card goals" href="goals/index.html">
       <div class="ic">🎯</div>
       <h2>Weekly Goals</h2>
@@ -103,7 +90,7 @@ body{
     </a>
   </div>
 
-  <div class="foot">One hub · four tracks · consistency wins 🔥</div>
+  <div class="foot">One hub · two tracks · consistency wins 🔥</div>
 </div>
 
 <script>

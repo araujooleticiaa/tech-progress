@@ -88,8 +88,8 @@ input:focus{outline:none;border-color:var(--accent)}
 .charts{display:grid;grid-template-columns:repeat(2,1fr);gap:1.4rem}
 .charts .panel{margin:0}
 .cbox{position:relative;height:220px}
-.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:4px}
-.heat i{width:100%;aspect-ratio:1;border-radius:3px;display:block;background:var(--bg-2);border:1px solid var(--border)}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,18px);grid-auto-columns:18px;gap:4px}
+.heat i{width:18px;height:18px;border-radius:3px;display:block;background:var(--bg-2);border:1px solid var(--border)}
 .heat i.l1{background:rgba(62,224,138,.25);border-color:transparent}
 .heat i.l2{background:rgba(62,224,138,.5);border-color:transparent}
 .heat i.l3{background:rgba(62,224,138,.78);border-color:transparent}
@@ -206,10 +206,10 @@ input:focus{outline:none;border-color:var(--accent)}
   </div>
 
   <div class="charts">
-    <div class="panel"><div class="ph"><h2><i class="fa-solid fa-chart-column"></i> Weekly score</h2><span class="muted">13 weeks · from 7 Dec</span></div><div class="cbox"><canvas id="chScore"></canvas></div></div>
+    <div class="panel"><div class="ph"><h2><i class="fa-solid fa-chart-column"></i> Weekly score</h2><span class="muted">last 12 weeks</span></div><div class="cbox"><canvas id="chScore"></canvas></div></div>
     <div class="panel"><div class="ph"><h2><i class="fa-solid fa-person-walking"></i> Treadmill hours</h2><span class="muted">goal 10h · stretch 20h</span></div><div class="cbox"><canvas id="chTread"></canvas></div></div>
     <div class="panel"><div class="ph"><h2><i class="fa-solid fa-headphones"></i> Passive English hours</h2><span class="muted">goal 20h · stretch 34h</span></div><div class="cbox"><canvas id="chPassive"></canvas></div></div>
-    <div class="panel"><div class="ph"><h2><i class="fa-solid fa-seedling"></i> Consistency</h2><span class="muted">goals touched per day · since 7 Dec</span></div>
+    <div class="panel"><div class="ph"><h2><i class="fa-solid fa-seedling"></i> Consistency</h2><span class="muted">goals touched per day · last 16 weeks</span></div>
       <div class="heat" id="heat"></div>
       <div class="legend">less <i style="background:var(--bg-2);border:1px solid var(--border)"></i><i style="background:rgba(62,224,138,.25)"></i><i style="background:rgba(62,224,138,.5)"></i><i style="background:rgba(62,224,138,.78)"></i><i style="background:var(--green)"></i> more</div>
     </div>
@@ -235,7 +235,7 @@ const GOALS=[
   {id:'boxe',    name:'Boxing',         icon:'fa-hand-fist',      color:'var(--red)',    goal:2,  unit:'x', src:'check-in'},
   {id:'preply',  name:'Preply class',   icon:'fa-chalkboard-user',color:'var(--accent-2)',goal:5, unit:'x', src:'check-in'},
   {id:'solo',    name:'Solo English',   icon:'fa-book-open',      color:'var(--amber)',  goal:7,  unit:'d', src:'30 min · check-in'},
-  {id:'passive', name:'Passive English',icon:'fa-headphones',     color:'var(--teal)',   goal:20, stretch:34, unit:'h', src:'check-in · synced with Tech'},
+  {id:'passive', name:'Passive English',icon:'fa-headphones',     color:'var(--teal)',   goal:20, stretch:34, unit:'h', src:'check-in · Tech'},
 ];
 const TOGGLES=[
   {id:'treino', name:'Gym',          sub:'synced with Challenge'},
@@ -268,12 +268,13 @@ function shortDate(s){ const d=parseISO(s); return d.toLocaleDateString('en-GB',
 
 const TODAY=localISO();
 // The plan starts on Monday 7 Dec 2026 — nothing before this date is loaded or counted.
+// Weeks run forever from here: week 1 = 7 Dec, week 2 = 14 Dec, and so on.
 const PLAN_START='2026-12-07';
-const PLAN_WEEKS=13;
 const RANGE_START=PLAN_START;
 const CUR_MON = mondayOf(TODAY)<PLAN_START ? PLAN_START : mondayOf(TODAY);
-const PLAN_MONS=Array.from({length:PLAN_WEEKS},(_,i)=>addDays(PLAN_START,7*i));
-const CUR_IDX=Math.max(0,PLAN_MONS.indexOf(CUR_MON));
+const PLAN_MONS=[]; for(let m=PLAN_START; m<=CUR_MON; m=addDays(m,7)) PLAN_MONS.push(m); // week 1 … current week
+const CUR_IDX=PLAN_MONS.length-1;
+const CHART_WEEKS=12, HEAT_WEEKS=16;
 
 // ===================== STATE =====================
 // data[date] = {tread:min, passive:min, treino:bool, boxe:bool, preply:bool, solo:bool}
@@ -366,7 +367,7 @@ function addTread(delta){ const d=document.getElementById('ciDate').value||TODAY
 function setTreadFromInput(){ const d=document.getElementById('ciDate').value||TODAY; const v=parseInt(document.getElementById('ciTreadSet').value,10); if(isNaN(v)||v<0) return; document.getElementById('ciTreadSet').value=''; saveTread(d,v); }
 function shiftDay(n){ const el=document.getElementById('ciDate'); const v=addDays(el.value||TODAY,n); if(v<PLAN_START) return; el.value=v; renderCheckin(); }
 function goToday(){ document.getElementById('ciDate').value = TODAY<PLAN_START ? PLAN_START : TODAY; renderCheckin(); }
-function shiftWeek(n){ weekOffset=Math.min(PLAN_WEEKS-1-CUR_IDX,Math.max(-CUR_IDX,weekOffset+n)); renderWeek(); }
+function shiftWeek(n){ weekOffset=Math.min(0,Math.max(-CUR_IDX,weekOffset+n)); renderWeek(); }
 
 // ===================== SCORING =====================
 function weekTotals(mon){
@@ -408,7 +409,7 @@ function renderCheckin(){
 
 function renderWeek(){
   const mon=addDays(CUR_MON,7*weekOffset), days=weekDays(mon), t=weekTotals(mon);
-  document.getElementById('weekLbl').textContent = `Week ${CUR_IDX+weekOffset+1} of ${PLAN_WEEKS} · ${shortDate(mon)}`;
+  document.getElementById('weekLbl').textContent = `Week ${CUR_IDX+weekOffset+1} · ${shortDate(mon)} – ${shortDate(days[6])}`;
   document.getElementById('goals').innerHTML=GOALS.map(g=>{
     const v=goalValue(g,t), shown=g.unit==='h'?Math.floor(v):v;
     const maxSq=g.stretch||g.goal;
@@ -439,12 +440,12 @@ function renderWeek(){
 let charts={};
 function renderCharts(){
   if(!window.Chart) return;
-  const weeks=PLAN_MONS;
-  const labels=weeks.map((m,i)=>'W'+(i+1));
+  const weeks=PLAN_MONS.slice(-CHART_WEEKS), first=PLAN_MONS.length-weeks.length;
+  const labels=weeks.map((m,i)=>'W'+(first+i+1));
   const tots=weeks.map(weekTotals);
-  const scores=tots.map((t,i)=>weeks[i]>CUR_MON?null:Math.round(weekScore(t)*100));
-  const tread=tots.map((t,i)=>weeks[i]>CUR_MON?null:Math.round(t.tread/6)/10);
-  const passive=tots.map((t,i)=>weeks[i]>CUR_MON?null:Math.round(t.passive/6)/10);
+  const scores=tots.map(t=>Math.round(weekScore(t)*100));
+  const tread=tots.map(t=>Math.round(t.tread/6)/10);
+  const passive=tots.map(t=>Math.round(t.passive/6)/10);
   Chart.defaults.color='#9aa4bd'; Chart.defaults.font.family="'Inter',sans-serif"; Chart.defaults.borderColor='rgba(37,45,64,.8)';
   const line=(v,c,label)=>({type:'line',label,data:labels.map(()=>v),borderColor:c,borderDash:[6,5],borderWidth:1.5,pointRadius:0,fill:false});
   const base={maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1c2436',borderColor:'#2f3b57',borderWidth:1}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(37,45,64,.7)'}}}};
@@ -455,8 +456,8 @@ function renderCharts(){
 }
 
 function renderHeat(){
-  const start=RANGE_START, cells=[];
-  for(let i=0;i<PLAN_WEEKS*7;i++){
+  const hw=PLAN_MONS.slice(-HEAT_WEEKS), start=hw[0], cells=[];
+  for(let i=0;i<hw.length*7;i++){
     const d=addDays(start,i), n=touched(d);
     const lvl = d>TODAY ? 'fut' : n===0?'':n<=1?'l1':n<=2?'l2':n<=4?'l3':'l4';
     cells.push(`<i class="${lvl}" title="${shortDate(d)} · ${n} goal${n===1?'':'s'}"></i>`);
