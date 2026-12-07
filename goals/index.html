@@ -191,7 +191,7 @@ input:focus{outline:none;border-color:var(--accent)}
     <div class="ph">
       <h2><i class="fa-solid fa-flag-checkered"></i> This week's goals</h2>
       <div class="weeknav">
-        <button class="btn icon" onclick="shiftWeek(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+        <button class="btn icon" id="weekPrev" onclick="shiftWeek(-1)"><i class="fa-solid fa-chevron-left"></i></button>
         <b id="weekLbl">–</b>
         <button class="btn icon" onclick="shiftWeek(1)"><i class="fa-solid fa-chevron-right"></i></button>
       </div>
@@ -367,7 +367,7 @@ function addTread(delta){ const d=document.getElementById('ciDate').value||TODAY
 function setTreadFromInput(){ const d=document.getElementById('ciDate').value||TODAY; const v=parseInt(document.getElementById('ciTreadSet').value,10); if(isNaN(v)||v<0) return; document.getElementById('ciTreadSet').value=''; saveTread(d,v); }
 function shiftDay(n){ const el=document.getElementById('ciDate'); const v=addDays(el.value||TODAY,n); if(v<PLAN_START) return; el.value=v; renderCheckin(); }
 function goToday(){ document.getElementById('ciDate').value = TODAY<PLAN_START ? PLAN_START : TODAY; renderCheckin(); }
-function shiftWeek(n){ weekOffset=Math.min(0,Math.max(-CUR_IDX,weekOffset+n)); renderWeek(); }
+function shiftWeek(n){ weekOffset=Math.max(-CUR_IDX,weekOffset+n); renderWeek(); } // back to week 1, forward without limit
 
 // ===================== SCORING =====================
 function weekTotals(mon){
@@ -410,6 +410,7 @@ function renderCheckin(){
 function renderWeek(){
   const mon=addDays(CUR_MON,7*weekOffset), days=weekDays(mon), t=weekTotals(mon);
   document.getElementById('weekLbl').textContent = `Week ${CUR_IDX+weekOffset+1} · ${shortDate(mon)} – ${shortDate(days[6])}`;
+  document.getElementById('weekPrev').style.opacity = CUR_IDX+weekOffset===0 ? .35 : 1;
   document.getElementById('goals').innerHTML=GOALS.map(g=>{
     const v=goalValue(g,t), shown=g.unit==='h'?Math.floor(v):v;
     const maxSq=g.stretch||g.goal;
