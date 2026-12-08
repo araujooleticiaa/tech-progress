@@ -57,7 +57,7 @@ input:focus{outline:none;border-color:var(--accent)}
 .tm .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .tm .big{font-size:28px;font-weight:800;margin:.2rem 0 .7rem;font-family:'JetBrains Mono',monospace}
 .tm .big small{font-size:13px;color:var(--text-2);font-family:'Inter',sans-serif;font-weight:500}
-.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.chips{display:grid;grid-template-columns:1fr;gap:10px;align-content:start}
 .chip{display:flex;align-items:center;gap:10px;padding:.85rem 1rem;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg-2);cursor:pointer;font-size:14px;font-weight:600;color:var(--text-2);transition:all .2s;user-select:none}
 .chip i.box{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--border-strong);display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;flex-shrink:0}
 .chip.on{border-color:rgba(62,224,138,.45);background:rgba(62,224,138,.1);color:var(--text)}
@@ -171,7 +171,7 @@ input:focus{outline:none;border-color:var(--accent)}
           </div>
         </div>
         <div class="tm">
-          <div class="muted"><i class="fa-solid fa-headphones"></i> Passive English on this day <span style="opacity:.7">· also shows in Tech › Focus time</span></div>
+          <div class="muted"><i class="fa-solid fa-headphones"></i> Passive English on this day </div>
           <div class="big" id="ciPassive">0h 00m</div>
           <div class="row">
             <button class="btn" onclick="addPassive(-30)">−30m</button>
@@ -180,6 +180,18 @@ input:focus{outline:none;border-color:var(--accent)}
             <button class="btn" onclick="addPassive(120)">+2h</button>
             <input type="number" id="ciPassiveSet" min="0" step="5" placeholder="min" style="width:80px">
             <button class="btn" onclick="setPassiveFromInput()">Set</button>
+          </div>
+        </div>
+        <div class="tm">
+          <div class="muted"><i class="fa-solid fa-book-open"></i> Solo English on this day <span style="opacity:.7">· goal 3h30 / week, a missed day can be made up</span></div>
+          <div class="big" id="ciSolo">0h 00m</div>
+          <div class="row">
+            <button class="btn" onclick="addSolo(-30)">−30m</button>
+            <button class="btn" onclick="addSolo(15)">+15m</button>
+            <button class="btn" onclick="addSolo(30)">+30m</button>
+            <button class="btn" onclick="addSolo(60)">+1h</button>
+            <input type="number" id="ciSoloSet" min="0" step="5" placeholder="min" style="width:80px">
+            <button class="btn" onclick="setSoloFromInput()">Set</button>
           </div>
         </div>
       </div>
@@ -197,7 +209,7 @@ input:focus{outline:none;border-color:var(--accent)}
       </div>
     </div>
     <div id="goals"></div>
-    <div class="muted" style="margin-top:.6rem">One square = one hour / session / day. Teal squares are extra work above the goal (stretch: treadmill 20h, passive 34h).</div>
+    <div class="muted" style="margin-top:.6rem">One square = one hour (solo English: 30 min) / one session. Teal squares are extra work above the goal (stretch: treadmill 20h, passive 34h).</div>
   </div>
 
   <div class="panel">
@@ -234,14 +246,13 @@ const GOALS=[
   {id:'treino',  name:'Gym',            icon:'fa-dumbbell',       color:'var(--pink)',   goal:3,  unit:'x', src:'shared with Challenge'},
   {id:'boxe',    name:'Boxing',         icon:'fa-hand-fist',      color:'var(--red)',    goal:2,  unit:'x', src:'check-in'},
   {id:'preply',  name:'Preply class',   icon:'fa-chalkboard-user',color:'var(--accent-2)',goal:5, unit:'x', src:'check-in'},
-  {id:'solo',    name:'Solo English',   icon:'fa-book-open',      color:'var(--amber)',  goal:7,  unit:'d', src:'30 min · check-in'},
+  {id:'solo',    name:'Solo English',   icon:'fa-book-open',      color:'var(--amber)',  goal:3.5, unit:'h', sqMin:30, src:'7 × 30 min · check-in'},
   {id:'passive', name:'Passive English',icon:'fa-headphones',     color:'var(--teal)',   goal:20, stretch:34, unit:'h', src:'check-in · Tech'},
 ];
 const TOGGLES=[
   {id:'treino', name:'Gym',          sub:'synced with Challenge'},
   {id:'boxe',   name:'Boxing',       sub:'1h personal'},
   {id:'preply', name:'Preply class', sub:'50 min'},
-  {id:'solo',   name:'Solo English', sub:'30 min on your own'},
 ];
 
 // ===================== SUPABASE (same project as Tech / Challenge) =====================
@@ -277,11 +288,12 @@ const CUR_IDX=PLAN_MONS.length-1;
 const CHART_WEEKS=12, HEAT_WEEKS=16;
 
 // ===================== STATE =====================
-// data[date] = {tread:min, passive:min, treino:bool, boxe:bool, preply:bool, solo:bool}
+// data[date] = {tread:min, passive:min, solo:min, treino:bool, boxe:bool, preply:bool}
+// Solo English is minutes (fitness_log kind='solo'); an old yes/no 'solo' mark in habit_logs counts as 30 min.
 let data={};
 let weekOffset=0;
 let passiveRows={}; // date -> time_entries rows (Passive study)
-function day(d){ return data[d]||(data[d]={tread:0,passive:0}); }
+function day(d){ return data[d]||(data[d]={tread:0,passive:0,solo:0}); }
 
 async function loadAll(){
   if(!sb){ setSync('fa-cloud-slash','Cloud off — nothing to show','var(--amber)'); renderAll(); return; }
@@ -289,15 +301,17 @@ async function loadAll(){
   data={};
   try{
     const [tr,hb,te]=await Promise.all([
-      sb.from('fitness_log').select('cid,entry_date,num1').eq('kind','treadmill').gte('entry_date',RANGE_START),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
-    (tr.data||[]).forEach(r=>{ day(r.entry_date).tread=+r.num1||0; });
+    const soloSet=new Set();
+    (tr.data||[]).forEach(r=>{ if(r.kind==='solo'){ day(r.entry_date).solo=+r.num1||0; soloSet.add(r.entry_date); } else day(r.entry_date).tread=+r.num1||0; });
     (hb.data||[]).forEach(r=>{
       if(r.person===PERSON && r.habit_id==='treino') day(r.log_date).treino=true;
-      if(r.person===PERSON_G && ['boxe','preply','solo'].includes(r.habit_id)) day(r.log_date)[r.habit_id]=true;
+      if(r.person===PERSON_G && ['boxe','preply'].includes(r.habit_id)) day(r.log_date)[r.habit_id]=true;
+      if(r.person===PERSON_G && r.habit_id==='solo' && !soloSet.has(r.log_date)) day(r.log_date).solo=30;
     });
     passiveRows={}; (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); (passiveRows[r.entry_date]=passiveRows[r.entry_date]||[]).push(r); });
     setSync('fa-cloud','Synced · '+new Date().toLocaleTimeString(),'var(--teal)');
@@ -363,6 +377,19 @@ async function changePassive(date,delta){
 }
 function addPassive(delta){ const d=document.getElementById('ciDate').value||TODAY; const cur=day(d).passive; if(cur+delta<0) delta=-cur; changePassive(d,delta); }
 function setPassiveFromInput(){ const d=document.getElementById('ciDate').value||TODAY; const v=parseInt(document.getElementById('ciPassiveSet').value,10); if(isNaN(v)||v<0) return; document.getElementById('ciPassiveSet').value=''; changePassive(d,v-day(d).passive); }
+async function saveSolo(date,minutes){
+  minutes=Math.max(0,Math.round(minutes));
+  day(date).solo=minutes; renderAll();
+  if(!sb) return;
+  const cid=`solo-${PERSON}-${date}`;
+  const res = minutes>0
+    ? await sb.from('fitness_log').upsert({cid,kind:'solo',entry_date:date,num1:minutes,num2:null,label:null},{onConflict:'cid'})
+    : await sb.from('fitness_log').delete().eq('cid',cid);
+  await sb.from('habit_logs').delete().match({person:PERSON_G,habit_id:'solo',log_date:date}); // old yes/no mark, replaced by minutes
+  setSync(res.error?'fa-triangle-exclamation':'fa-cloud',res.error?'Save failed — '+res.error.message:'Saved · '+new Date().toLocaleTimeString(),res.error?'var(--amber)':'var(--teal)');
+}
+function addSolo(delta){ const d=document.getElementById('ciDate').value||TODAY; saveSolo(d,(day(d).solo||0)+delta); }
+function setSoloFromInput(){ const d=document.getElementById('ciDate').value||TODAY; const v=parseInt(document.getElementById('ciSoloSet').value,10); if(isNaN(v)||v<0) return; document.getElementById('ciSoloSet').value=''; saveSolo(d,v); }
 function addTread(delta){ const d=document.getElementById('ciDate').value||TODAY; saveTread(d,day(d).tread+delta); }
 function setTreadFromInput(){ const d=document.getElementById('ciDate').value||TODAY; const v=parseInt(document.getElementById('ciTreadSet').value,10); if(isNaN(v)||v<0) return; document.getElementById('ciTreadSet').value=''; saveTread(d,v); }
 function shiftDay(n){ const el=document.getElementById('ciDate'); const v=addDays(el.value||TODAY,n); if(v<PLAN_START) return; el.value=v; renderCheckin(); }
@@ -373,15 +400,15 @@ function shiftWeek(n){ weekOffset=Math.max(-CUR_IDX,weekOffset+n); renderWeek();
 function weekTotals(mon){
   const t={tread:0,passive:0,treino:0,boxe:0,preply:0,solo:0};
   weekDays(mon).forEach(d=>{ const x=data[d]; if(!x) return;
-    t.tread+=x.tread||0; t.passive+=x.passive||0;
-    ['treino','boxe','preply','solo'].forEach(k=>{ if(x[k]) t[k]++; });
+    t.tread+=x.tread||0; t.passive+=x.passive||0; t.solo+=x.solo||0;
+    ['treino','boxe','preply'].forEach(k=>{ if(x[k]) t[k]++; });
   });
   return t;
 }
 function goalValue(g,t){ return g.unit==='h' ? t[g.id]/60 : t[g.id]; }
 function weekScore(t){ return GOALS.reduce((s,g)=>s+Math.min(1,goalValue(g,t)/g.goal),0)/GOALS.length; }
 function statusOf(p){ return p>=0.9?['g','life is good']:p>=0.7?['y','adjust']:['r','replan']; }
-function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+!!x.solo; }
+function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+((x.solo||0)>0); }
 function streak(){ let d=TODAY; if(!touched(d)) d=addDays(d,-1); let n=0; while(touched(d) && d>=RANGE_START){ n++; d=addDays(d,-1); } return n; }
 
 // ===================== RENDER =====================
@@ -401,6 +428,7 @@ function renderCheckin(){
   const d=el.value, x=data[d]||{};
   document.getElementById('ciTread').innerHTML=`${fmtMin(x.tread)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
   document.getElementById('ciPassive').innerHTML=`${fmtMin(x.passive)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
+  document.getElementById('ciSolo').innerHTML=`${fmtMin(x.solo)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
   document.getElementById('chips').innerHTML=TOGGLES.map(t=>`
     <div class="chip ${x[t.id]?'on':''}" onclick="toggleHabit('${t.id}')">
       <i class="box fa-solid fa-check"></i><div>${t.name}<span class="sub">${t.sub}</span></div>
@@ -412,11 +440,13 @@ function renderWeek(){
   document.getElementById('weekLbl').textContent = `Week ${CUR_IDX+weekOffset+1} · ${shortDate(mon)} – ${shortDate(days[6])}`;
   document.getElementById('weekPrev').style.opacity = CUR_IDX+weekOffset===0 ? .35 : 1;
   document.getElementById('goals').innerHTML=GOALS.map(g=>{
-    const v=goalValue(g,t), shown=g.unit==='h'?Math.floor(v):v;
-    const maxSq=g.stretch||g.goal;
-    const sq=Array.from({length:Math.max(maxSq, Math.min(shown, maxSq))},(_,i)=> i<Math.min(shown,g.goal)?'<i class="f"></i>': (i<g.goal?'<i></i>': (i<shown?'<i class="x"></i>':'<i style="opacity:.35;border-style:dashed"></i>'))).join('');
+    const v=goalValue(g,t), per=g.sqMin||60;
+    const shown = g.unit==='h' ? Math.floor(t[g.id]/per) : v;          // squares earned
+    const goalSq = g.unit==='h' ? Math.round(g.goal*60/per) : g.goal;  // squares in the goal
+    const maxSq = g.stretch ? Math.round(g.stretch*60/per) : goalSq;
+    const sq=Array.from({length:maxSq},(_,i)=> i<Math.min(shown,goalSq)?'<i class="f"></i>': (i<goalSq?'<i></i>': (i<shown?'<i class="x"></i>':'<i style="opacity:.35;border-style:dashed"></i>'))).join('');
     const p=Math.min(1,v/g.goal), [cls,lbl]=statusOf(p);
-    const numTxt = g.unit==='h' ? `<b>${fmtH(t[g.id])}h</b> / ${g.goal}h` : `<b>${v}</b> / ${g.goal}`;
+    const numTxt = g.id==='solo' ? `<b>${Math.floor(t.solo/60)}h${String(Math.round(t.solo%60)).padStart(2,'0')}</b> / 3h30` : g.unit==='h' ? `<b>${fmtH(t[g.id])}h</b> / ${g.goal}h` : `<b>${v}</b> / ${g.goal}`;
     return `<div class="goal">
       <div class="name"><i class="fa-solid ${g.icon}" style="color:${g.color}"></i><div>${g.name}<span class="src">${g.src}</span></div></div>
       <div class="sq">${sq}</div>
@@ -431,7 +461,7 @@ function renderWeek(){
     ['Gym',       d=>cell(d,(data[d]||{}).treino?'✓':'·',(data[d]||{}).treino)],
     ['Boxing',    d=>cell(d,(data[d]||{}).boxe?'✓':'·',(data[d]||{}).boxe)],
     ['Preply',    d=>cell(d,(data[d]||{}).preply?'✓':'·',(data[d]||{}).preply)],
-    ['Solo',      d=>cell(d,(data[d]||{}).solo?'✓':'·',(data[d]||{}).solo)],
+    ['Solo',      d=>{const m=(data[d]||{}).solo||0; return cell(d, m?(m%60? (m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+'m') : m/60+'h'):'·', m>0);}],
     ['Passive',   d=>{const m=(data[d]||{}).passive||0; return cell(d, m?fmtH(m)+'h':'·', m>0);}],
   ];
   document.getElementById('daysTbl').innerHTML=`<tr><th></th>${days.map((d,i)=>`<th>${names[i]}<br>${parseISO(d).getDate()}</th>`).join('')}</tr>`+
