@@ -107,6 +107,35 @@ input:focus{outline:none;border-color:var(--accent)}
 .lock-box input{width:100%;padding:.9rem 1rem;border-radius:12px;background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:18px;text-align:center;letter-spacing:.3em;margin-bottom:.6rem}
 .lock-box .lock-err{font-size:12.5px;color:var(--pink);min-height:16px;margin-bottom:.8rem}
 .lock-box button{width:100%;padding:.85rem;border-radius:12px;border:none;background:linear-gradient(135deg,var(--green),var(--teal));color:#0b0f1a;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.seg{display:inline-flex;background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:3px}
+.seg button{border:none;background:none;color:var(--text-2);font-family:inherit;font-size:13px;font-weight:600;padding:.4rem .9rem;border-radius:8px;cursor:pointer}
+.seg button.on{background:var(--card-2);color:var(--text);box-shadow:0 0 0 1px var(--border-glow)}
+.rstats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:1.2rem}
+.rstats div{padding:.9rem 1.1rem;border-left:1px solid var(--border)}
+.rstats div:first-child{border-left:none}
+.rstats span{display:block;font-size:12px;color:var(--text-2);font-weight:600}
+.rstats b{display:block;font-size:20px;font-weight:800;margin-top:4px;font-family:'JetBrains Mono',monospace}
+.rgrid{display:grid;grid-template-columns:1.7fr 1fr;gap:1.2rem;margin-bottom:1.2rem}
+.rbox{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem}
+.rbox h3{font-size:13px;font-weight:700;margin-bottom:.8rem}
+.donut{position:relative;height:190px}
+.donut .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.donut .mid b{font-size:18px;font-family:'JetBrains Mono',monospace}
+.donut .mid span{font-size:10px;color:var(--text-3);letter-spacing:.08em;text-transform:uppercase}
+.dleg{margin-top:.8rem;font-size:12.5px}
+.dleg div{display:flex;align-items:center;gap:8px;padding:3px 0}
+.dleg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dleg em{margin-left:auto;font-style:normal;color:var(--text-2);font-family:'JetBrains Mono',monospace}
+.rtable{width:100%;border-collapse:collapse;font-size:13.5px}
+.rtable th{font-size:11px;color:var(--text-3);font-weight:600;text-align:left;padding:8px 10px;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid var(--border)}
+.rtable td{padding:10px;border-bottom:1px solid var(--border)}
+.rtable td.n{font-family:'JetBrains Mono',monospace}
+.rtable .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px}
+.rtable .cnt{color:var(--text-3);margin-left:6px}
+.rtable .bar{height:6px;border-radius:3px;background:var(--bg-2);overflow:hidden;min-width:80px}
+.rtable .bar div{height:100%;border-radius:3px}
+.rtable tr.tot td{font-weight:700;border-bottom:none}
+@media(max-width:900px){.rstats{grid-template-columns:repeat(2,1fr)}.rgrid{grid-template-columns:1fr}}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.checkin,.charts{grid-template-columns:1fr}.goal{grid-template-columns:120px 1fr 90px;}.goal .pill{display:none}}
 @media(max-width:560px){.goal{grid-template-columns:1fr 80px}.goal .sq{grid-column:1/-1;order:3}.days{font-size:11px}}
 </style>
@@ -215,6 +244,32 @@ input:focus{outline:none;border-color:var(--accent)}
   <div class="panel">
     <div class="ph"><h2><i class="fa-solid fa-calendar-week"></i> Day by day</h2><span class="muted">Mon → Sun</span></div>
     <div style="overflow-x:auto"><table class="days" id="daysTbl"></table></div>
+  </div>
+
+  <div class="panel" id="reportPanel">
+    <div class="ph">
+      <h2><i class="fa-solid fa-chart-pie"></i> Report</h2>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="seg"><button id="repW" class="on" onclick="setRepMode('week')">Week</button><button id="repM" onclick="setRepMode('month')">Month</button></div>
+        <div class="weeknav">
+          <button class="btn icon" onclick="shiftRep(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+          <b id="repLbl">–</b>
+          <button class="btn icon" onclick="shiftRep(1)"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="rstats">
+      <div><span>Total time</span><b id="rTotal">–</b></div>
+      <div><span>Average per day</span><b id="rAvg">–</b></div>
+      <div><span>Active days</span><b id="rDays">–</b></div>
+      <div><span>Top activity</span><b id="rTop" style="font-family:Inter,sans-serif;font-size:16px">–</b></div>
+    </div>
+    <div class="rgrid">
+      <div class="rbox"><h3>Duration by day</h3><div style="position:relative;height:250px"><canvas id="rBar"></canvas></div></div>
+      <div class="rbox"><h3>Distribution</h3><div class="donut"><canvas id="rDonut"></canvas><div class="mid"><b id="rDonutTot">0h00</b><span>total</span></div></div><div class="dleg" id="rLeg"></div></div>
+    </div>
+    <div class="rbox" style="padding:.4rem .6rem"><table class="rtable" id="rTable"></table></div>
+    <div class="muted" style="margin-top:.6rem">Gym, boxing and Preply count as one session each (gym 45 min · boxing 1h · Preply 50 min). Treadmill, passive and solo English use the minutes you logged.</div>
   </div>
 
   <div class="charts">
@@ -412,7 +467,7 @@ function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.pas
 function streak(){ let d=TODAY; if(!touched(d)) d=addDays(d,-1); let n=0; while(touched(d) && d>=RANGE_START){ n++; d=addDays(d,-1); } return n; }
 
 // ===================== RENDER =====================
-function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); document.getElementById('streakNum').textContent=streak(); }
+function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); document.getElementById('streakNum').textContent=streak(); }
 
 function renderStats(){
   const t=weekTotals(CUR_MON), p=weekScore(t);
@@ -494,6 +549,58 @@ function renderHeat(){
     cells.push(`<i class="${lvl}" title="${shortDate(d)} · ${n} goal${n===1?'':'s'}"></i>`);
   }
   document.getElementById('heat').innerHTML=cells.join('');
+}
+
+
+// ===================== REPORT (Toggl-style, week / month) =====================
+const CATS=[
+  {id:'tread',  name:'Treadmill',      color:'#5b8cff', min:x=>x.tread||0,        n:x=>(x.tread||0)>0},
+  {id:'passive',name:'Passive English',color:'#28d9b0', min:x=>x.passive||0,      n:x=>(x.passive||0)>0},
+  {id:'solo',   name:'Solo English',   color:'#ffb43d', min:x=>x.solo||0,         n:x=>(x.solo||0)>0},
+  {id:'preply', name:'Preply class',   color:'#7c5bff', min:x=>x.preply?50:0,     n:x=>!!x.preply},
+  {id:'treino', name:'Gym',            color:'#ff5b9c', min:x=>x.treino?45:0,     n:x=>!!x.treino},
+  {id:'boxe',   name:'Boxing',         color:'#ff7a45', min:x=>x.boxe?60:0,       n:x=>!!x.boxe},
+];
+let repMode='week', repOffset=0;
+function setRepMode(m){ repMode=m; repOffset=0; document.getElementById('repW').classList.toggle('on',m==='week'); document.getElementById('repM').classList.toggle('on',m==='month'); renderReport(); }
+function shiftRep(n){ repOffset+=n; renderReport(); }
+function hhmm(m){ m=Math.round(m||0); return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'); }
+function repRange(){
+  if(repMode==='week'){ const mon=addDays(mondayOf(TODAY),7*repOffset); return {days:weekDays(mon), label:`${shortDate(mon)} – ${shortDate(addDays(mon,6))}`}; }
+  const t=parseISO(TODAY); const first=new Date(t.getFullYear(), t.getMonth()+repOffset, 1);
+  const n=new Date(first.getFullYear(), first.getMonth()+1, 0).getDate();
+  const days=Array.from({length:n},(_,i)=>localISO(new Date(first.getFullYear(), first.getMonth(), i+1)));
+  return {days, label:first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})};
+}
+function renderReport(){
+  if(!document.getElementById('rBar')) return;
+  const {days,label}=repRange();
+  document.getElementById('repLbl').textContent=label;
+  const tot={}, cnt={}; CATS.forEach(c=>{tot[c.id]=0;cnt[c.id]=0;});
+  const perDay=days.map(d=>{ const x=data[d]||{}; const r={}; CATS.forEach(c=>{ r[c.id]=c.min(x); tot[c.id]+=r[c.id]; if(c.n(x)) cnt[c.id]++; }); return r; });
+  const total=CATS.reduce((s,c)=>s+tot[c.id],0);
+  const elapsed=days.filter(d=>d<=TODAY && d>=PLAN_START).length||1;
+  const active=days.filter(d=>CATS.some(c=>c.min(data[d]||{})>0)).length;
+  const sorted=CATS.slice().sort((a,b)=>tot[b.id]-tot[a.id]);
+  document.getElementById('rTotal').textContent=hhmm(total);
+  document.getElementById('rAvg').textContent=hhmm(total/elapsed);
+  document.getElementById('rDays').textContent=`${active} / ${days.length}`;
+  document.getElementById('rTop').textContent= total? sorted[0].name : '–';
+  document.getElementById('rDonutTot').textContent=hhmm(total);
+  const pct=id=> total? Math.round(tot[id]/total*1000)/10 : 0;
+  document.getElementById('rLeg').innerHTML=sorted.filter(c=>tot[c.id]>0).map(c=>`<div><i style="background:${c.color}"></i>${c.name}<em>${pct(c.id)}%</em></div>`).join('') || '<div class="muted">Nothing logged yet.</div>';
+  document.getElementById('rTable').innerHTML=`<tr><th>Activity</th><th>Duration</th><th>Duration %</th><th style="width:30%"></th></tr>`+
+    sorted.map(c=>`<tr><td><span class="dot" style="background:${c.color}"></span>${c.name}<span class="cnt">(${cnt[c.id]})</span></td><td class="n">${hhmm(tot[c.id])}</td><td class="n">${pct(c.id)}%</td><td><div class="bar"><div style="width:${pct(c.id)}%;background:${c.color}"></div></div></td></tr>`).join('')+
+    `<tr class="tot"><td>Total</td><td class="n">${hhmm(total)}</td><td class="n">${total?'100%':'0%'}</td><td></td></tr>`;
+  if(!window.Chart) return;
+  const labels=days.map(d=>{ const x=parseISO(d); return repMode==='week' ? x.toLocaleDateString('en-GB',{weekday:'short'})+' '+x.getDate() : String(x.getDate()); });
+  const mk=(id,cfg)=>{ if(charts[id]) charts[id].destroy(); charts[id]=new Chart(document.getElementById(id),cfg); };
+  mk('rBar',{type:'bar',data:{labels,datasets:CATS.map(c=>({label:c.name,data:perDay.map(r=>Math.round(r[c.id]/6)/10),backgroundColor:c.color,borderRadius:3,stack:'s'}))},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1c2436',borderColor:'#2f3b57',borderWidth:1,callbacks:{label:i=>` ${i.dataset.label}: ${hhmm(i.raw*60)}`,footer:it=>'Total: '+hhmm(it.reduce((s,i)=>s+i.raw*60,0))}}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:repMode==='month',maxRotation:0}},y:{stacked:true,beginAtZero:true,grid:{color:'rgba(37,45,64,.7)'},ticks:{callback:v=>v+'h'}}}}});
+  const used=sorted.filter(c=>tot[c.id]>0);
+  mk('rDonut',{type:'doughnut',data:{labels:used.map(c=>c.name),datasets:[{data:used.length?used.map(c=>Math.round(tot[c.id])):[1],backgroundColor:used.length?used.map(c=>c.color):['#252d40'],borderWidth:0}]},
+    options:{maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{enabled:used.length>0,callbacks:{label:i=>` ${i.label}: ${hhmm(i.raw)} (${pct(used[i.dataIndex].id)}%)`}}}}});
 }
 
 document.getElementById('ciDate').value=TODAY;
