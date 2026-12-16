@@ -135,6 +135,34 @@ input:focus{outline:none;border-color:var(--accent)}
 .rtable .bar{height:6px;border-radius:3px;background:var(--bg-2);overflow:hidden;min-width:80px}
 .rtable .bar div{height:100%;border-radius:3px}
 .rtable tr.tot td{font-weight:700;border-bottom:none}
+.alert{display:flex;align-items:center;gap:14px;border-radius:var(--radius);padding:1rem 1.2rem;margin-bottom:1rem;border:1px solid}
+.alert.debt{background:rgba(255,91,110,.09);border-color:rgba(255,91,110,.4)}
+.alert.card{background:rgba(255,180,61,.08);border-color:rgba(255,180,61,.4)}
+.alert .ai{font-size:24px}
+.alert h3{font-size:14px;font-weight:700}
+.alert p{font-size:12.5px;color:var(--text-2);margin-top:2px}
+.alert .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.lvl{display:flex;align-items:center;gap:14px;margin-bottom:.4rem}
+.lvl .badge{min-width:64px;text-align:center;font-weight:800;font-size:18px;padding:.5rem .6rem;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.xpbar{flex:1;height:14px;border-radius:7px;background:var(--bg-2);border:1px solid var(--border);overflow:hidden;position:relative}
+.xpbar div{height:100%;background:linear-gradient(90deg,var(--teal),var(--accent));border-radius:7px}
+.xpmarks{display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin-left:78px}
+.gstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:1rem 0}
+.gstats div{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.75rem .9rem}
+.gstats b{font-size:18px;font-weight:800;display:block}
+.gstats span{font-size:11.5px;color:var(--text-2)}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ach div{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.7rem .8rem;font-size:12.5px;opacity:.4}
+.ach div.on{opacity:1;border-color:rgba(255,180,61,.45);background:rgba(255,180,61,.07)}
+.ach div b{display:block;font-size:13px;margin:3px 0 2px}
+.ach div span{color:var(--text-3);font-size:11px}
+.rw{display:flex;align-items:center;gap:10px;padding:.6rem 0;border-top:1px solid var(--border);font-size:13.5px}
+.rw:first-child{border-top:none}
+.rw .cost{margin-left:auto;color:var(--amber);font-weight:700}
+.rw.done{opacity:.45;text-decoration:line-through}
+.gtitle{font-size:13px;font-weight:700;margin:1.2rem 0 .6rem;color:var(--text-2)}
+input[type=text]{background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;padding:.5rem .7rem;border-radius:10px}
+@media(max-width:900px){.gstats{grid-template-columns:repeat(2,1fr)}.alert{flex-wrap:wrap}.alert .acts{margin-left:0}}
 @media(max-width:900px){.rstats{grid-template-columns:repeat(2,1fr)}.rgrid{grid-template-columns:1fr}}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.checkin,.charts{grid-template-columns:1fr}.goal{grid-template-columns:120px 1fr 90px;}.goal .pill{display:none}}
 @media(max-width:560px){.goal{grid-template-columns:1fr 80px}.goal .sq{grid-column:1/-1;order:3}.days{font-size:11px}}
@@ -173,6 +201,29 @@ input:focus{outline:none;border-color:var(--accent)}
     <div class="stat"><div class="ic" style="background:rgba(91,140,255,.14);color:var(--accent)"><i class="fa-solid fa-person-walking"></i></div><div class="v" id="stTread">–</div><div class="l">treadmill this week</div></div>
     <div class="stat"><div class="ic" style="background:rgba(40,217,176,.14);color:var(--teal)"><i class="fa-solid fa-headphones"></i></div><div class="v" id="stPassive">–</div><div class="l">passive English this week</div></div>
     <div class="stat"><div class="ic" style="background:rgba(255,180,61,.14);color:var(--amber)"><i class="fa-solid fa-trophy"></i></div><div class="v" id="stBest">–</div><div class="l">weeks at 90%+</div></div>
+  </div>
+
+  <div id="alerts"></div>
+
+  <div class="panel" id="gamePanel">
+    <div class="ph"><h2><i class="fa-solid fa-gamepad"></i> English quest · road to B1</h2><span class="muted" id="gEta">–</span></div>
+    <div class="lvl"><div class="badge" id="gBadge">A2</div><div class="xpbar"><div id="gBar" style="width:0%"></div></div></div>
+    <div class="xpmarks"><span>A2</span><span>A2+</span><span>B1−</span><span>B1</span></div>
+    <div class="gstats">
+      <div><b id="gXp">0</b><span>XP · active ×3, passive ×1</span></div>
+      <div><b id="gLevel">1</b><span>level (of 12)</span></div>
+      <div><b id="gShield">0</b><span>🛡️ streak shields</span></div>
+      <div><b id="gStars">0</b><span>⭐ stars to spend</span></div>
+    </div>
+    <div class="gtitle">Achievements</div>
+    <div class="ach" id="gAch"></div>
+    <div class="gtitle">Rewards · 1 ⭐ for every green week (90%+)</div>
+    <div id="gRewards"></div>
+    <div style="display:flex;gap:8px;margin-top:.8rem;flex-wrap:wrap">
+      <input type="text" id="rwName" placeholder="Reward (e.g. sushi night)" style="flex:1;min-width:180px">
+      <input type="number" id="rwCost" min="1" placeholder="⭐" style="width:70px">
+      <button class="btn" onclick="addReward()"><i class="fa-solid fa-plus"></i> Add</button>
+    </div>
   </div>
 
   <div class="panel">
@@ -355,10 +406,11 @@ async function loadAll(){
   setSync('fa-cloud-arrow-down','Syncing…','var(--text-2)');
   data={};
   try{
-    const [tr,hb,te]=await Promise.all([
+    const [tr,hb,te,gm]=await Promise.all([
       sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward']),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     const soloSet=new Set();
@@ -367,6 +419,12 @@ async function loadAll(){
       if(r.person===PERSON && r.habit_id==='treino') day(r.log_date).treino=true;
       if(r.person===PERSON_G && ['boxe','preply'].includes(r.habit_id)) day(r.log_date)[r.habit_id]=true;
       if(r.person===PERSON_G && r.habit_id==='solo' && !soloSet.has(r.log_date)) day(r.log_date).solo=30;
+    });
+    game={pays:[],cardsDone:new Set(),rewards:[]};
+    if(!gm.error) (gm.data||[]).forEach(r=>{
+      if(r.kind==='debt_pay') game.pays.push({date:r.entry_date,min:+r.num1||0,label:r.label});
+      else if(r.kind==='card_done') game.cardsDone.add(r.entry_date);
+      else if(r.kind==='reward') game.rewards.push({cid:r.cid,name:r.label||'Reward',cost:+r.num2||1,claimed:(+r.num1||0)>0});
     });
     passiveRows={}; (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); (passiveRows[r.entry_date]=passiveRows[r.entry_date]||[]).push(r); });
     setSync('fa-cloud','Synced · '+new Date().toLocaleTimeString(),'var(--teal)');
@@ -464,10 +522,19 @@ function goalValue(g,t){ return g.unit==='h' ? t[g.id]/60 : t[g.id]; }
 function weekScore(t){ return GOALS.reduce((s,g)=>s+Math.min(1,goalValue(g,t)/g.goal),0)/GOALS.length; }
 function statusOf(p){ return p>=0.9?['g','life is good']:p>=0.7?['y','adjust']:['r','replan']; }
 function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+((x.solo||0)>0); }
-function streak(){ let d=TODAY; if(!touched(d)) d=addDays(d,-1); let n=0; while(touched(d) && d>=RANGE_START){ n++; d=addDays(d,-1); } return n; }
+// Streak with shields: a day with 1h+ of solo English earns a 🛡️; a missed day uses one up instead of breaking the streak.
+function streakInfo(){
+  let n=0, bank=0;
+  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){
+    if(touched(d)){ n++; if(((data[d]||{}).solo||0)>=60) bank++; }
+    else if(d<TODAY){ if(bank>0) bank--; else n=0; }
+  }
+  return {n,bank};
+}
+function streak(){ return streakInfo().n; }
 
 // ===================== RENDER =====================
-function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); document.getElementById('streakNum').textContent=streak(); }
+function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); document.getElementById('streakNum').textContent=streak(); }
 
 function renderStats(){
   const t=weekTotals(CUR_MON), p=weekScore(t);
@@ -551,6 +618,118 @@ function renderHeat(){
   document.getElementById('heat').innerHTML=cells.join('');
 }
 
+
+// ===================== GAME: debt, penalty cards, XP to B1, achievements, rewards =====================
+// Stored in fitness_log (Challenge ignores these kinds):
+//   kind='debt_pay'  one row per boring task done, num1 = minutes paid, label = task
+//   kind='card_done' cid=card-<monday>, entry_date = monday of the week the card is for
+//   kind='reward'    cid=reward-<id>, label = name, num2 = cost in ⭐, num1 = 1 when claimed
+let game={pays:[],cardsDone:new Set(),rewards:[]};
+const DAILY_SOLO=30, PAY_MIN=15;
+const GAME_START='2026-12-17'; // debt and penalty cards count from here (rules started on 16 Dec)
+const PAY_TASKS=[
+  {id:'audio',   icon:'🎙️', name:'Recorded 2 min talking in English'},
+  {id:'write',   icon:'✍️', name:'Wrote a paragraph, no translator'},
+  {id:'shadow',  icon:'🔁', name:'Shadowed a clip until it matched'},
+];
+const DECK=[
+  {icon:'🎤', text:'Record a 3-minute video in English and send it to someone (or your Preply teacher).'},
+  {icon:'🚫', text:'7 days without Instagram.'},
+  {icon:'📺', text:'1 week with no series or YouTube in Portuguese.'},
+  {icon:'✍️', text:'Write 5 sentences in English every day about the day before, for 7 days.'},
+  {icon:'🗣️', text:'Talk only in English to yourself for 30 minutes, narrating what you do.'},
+  {icon:'🔁', text:'Shadow 5 minutes of a podcast every day for 5 days.'},
+  {icon:'📖', text:'Read an article in English out loud and record it.'},
+];
+async function gameWrite(row){ if(!sb) return; const r=await sb.from('fitness_log').upsert(row,{onConflict:'cid'}); if(r.error){ setSync('fa-triangle-exclamation','Save failed — '+r.error.message,'var(--amber)'); return false; } return true; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function debtNow(){
+  const pays=game.pays.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  let debt=0, i=0;
+  for(let d=GAME_START; d<TODAY; d=addDays(d,1)){
+    while(i<pays.length && pays[i].date<=d){ debt=Math.max(0,debt-pays[i].min); i++; }
+    debt+=Math.max(0,DAILY_SOLO-((data[d]||{}).solo||0));
+    if(parseISO(d).getDay()===0 && debt>0) debt=Math.ceil(debt*1.5); // Sunday: unpaid debt grows 50%
+  }
+  while(i<pays.length){ debt=Math.max(0,debt-pays[i].min); i++; }
+  return debt;
+}
+async function payDebt(task){
+  const row={cid:'debt-'+uid(),kind:'debt_pay',entry_date:TODAY,num1:PAY_MIN,num2:null,label:task};
+  game.pays.push({date:TODAY,min:PAY_MIN,label:task}); renderGame();
+  await gameWrite(row);
+}
+function closedWeeks(){ return PLAN_MONS.filter(m=>addDays(m,6)<TODAY); }
+function cardFor(mon){ const k=PLAN_MONS.indexOf(mon); return DECK[(k*3+1)%DECK.length]; }
+function pendingCards(){ return closedWeeks().filter(m=>addDays(m,6)>=GAME_START && weekScore(weekTotals(m))<0.7 && !game.cardsDone.has(m)); }
+async function cardDone(mon){ game.cardsDone.add(mon); renderGame(); await gameWrite({cid:'card-'+mon,kind:'card_done',entry_date:mon,num1:1,num2:null,label:null}); }
+
+const XP_PER_LEVEL=5000, MAX_LEVEL=12, B1_XP=XP_PER_LEVEL*MAX_LEVEL;
+function xpTotals(){
+  let act=0, pas=0, preply=0;
+  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.preply?50:0); pas+=x.passive||0; if(x.preply) preply++; }
+  return {xp:Math.round(act*3+pas), act, pas, preply};
+}
+function cefr(xp){ return xp>=B1_XP?'B1':xp>=B1_XP*2/3?'B1−':xp>=B1_XP/3?'A2+':'A2'; }
+function greenWeeks(){ return closedWeeks().filter(m=>weekScore(weekTotals(m))>=0.9); }
+function bestRun(cond){ let best=0,cur=0; for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ if(cond(data[d]||{})){cur++;best=Math.max(best,cur);} else if(d<TODAY) cur=0; } return best; }
+
+function renderGame(){
+  if(!document.getElementById('gamePanel')) return;
+  const debt=debtNow(), cards=pendingCards();
+  let al='';
+  if(debt>0) al+=`<div class="alert debt"><div class="ai">💀</div><div><h3>English debt: ${hhmm(debt)}</h3><p>Missed solo English becomes debt. It grows 50% every Sunday and only boring tasks pay it (−${PAY_MIN} min each). Extra study does not pay it.</p></div>
+    <div class="acts">${PAY_TASKS.map(t=>`<button class="btn" onclick="payDebt('${t.id}')">${t.icon} ${t.name}</button>`).join('')}</div></div>`;
+  cards.forEach(m=>{ const c=cardFor(m); al+=`<div class="alert card"><div class="ai">${c.icon}</div><div><h3>Penalty card · week ${PLAN_MONS.indexOf(m)+1} closed below 70%</h3><p>${c.text}</p></div><div class="acts"><button class="btn" onclick="cardDone('${m}')"><i class="fa-solid fa-check"></i> Done</button></div></div>`; });
+  document.getElementById('alerts').innerHTML=al;
+
+  const {xp,act,pas,preply}=xpTotals(), lvl=Math.min(MAX_LEVEL,Math.floor(xp/XP_PER_LEVEL)+1);
+  document.getElementById('gBadge').textContent=cefr(xp);
+  document.getElementById('gBar').style.width=Math.min(100,xp/B1_XP*100)+'%';
+  document.getElementById('gXp').textContent=xp.toLocaleString('en');
+  document.getElementById('gLevel').textContent=xp>=B1_XP?'B1 🎉':lvl;
+  const {bank}=streakInfo(); document.getElementById('gShield').textContent=bank;
+  const spent=game.rewards.filter(r=>r.claimed).reduce((s,r)=>s+r.cost,0), stars=greenWeeks().length-spent;
+  document.getElementById('gStars').textContent=stars;
+  const daysIn=Math.max(1,Math.round((parseISO(TODAY)-parseISO(PLAN_START))/864e5)+1);
+  const perDay=xp/daysIn, left=Math.max(0,B1_XP-xp);
+  document.getElementById('gEta').textContent = xp>=B1_XP ? 'B1 reached!' : perDay>0 ? `at this pace: B1 around ${shortDate(addDays(TODAY,Math.ceil(left/perDay)))} ${parseISO(addDays(TODAY,Math.ceil(left/perDay))).getFullYear()}` : 'log some English to see your B1 date';
+
+  const weeks=closedWeeks().map(m=>weekScore(weekTotals(m)));
+  let gRun=0,gBest=0; weeks.forEach(p=>{ if(p>=0.9){gRun++;gBest=Math.max(gBest,gRun);} else gRun=0; });
+  const everDebt=game.pays.length>0;
+  const ACH=[
+    ['🌱','First step','log anything', Object.keys(data).some(d=>touched(d)>0)],
+    ['🔥','7-day solo run','30 min solo, 7 days in a row', bestRun(x=>(x.solo||0)>=30)>=7],
+    ['🏆','Perfect week','a week at 100%', weeks.some(p=>p>=0.999)],
+    ['🟢','Green x3','3 green weeks in a row', gBest>=3],
+    ['🎧','50h of listening','passive English', pas>=3000],
+    ['🎧','100h of listening','passive English', pas>=6000],
+    ['🧠','25h active','solo + Preply', act>=1500],
+    ['🧠','100h active','solo + Preply', act>=6000],
+    ['👩‍🏫','20 Preply classes','classes logged', preply>=20],
+    ['🧾','Debt free','paid off a debt', everDebt && debt===0],
+    ['🛡️','Shield maker','1h+ solo in a day', bestRun(x=>(x.solo||0)>=60)>=1],
+    ['🎓','B1','reach 60,000 XP', xp>=B1_XP],
+  ];
+  document.getElementById('gAch').innerHTML=ACH.map(([i,n,sub,on])=>`<div class="${on?'on':''}">${i}<b>${n}</b><span>${sub}</span></div>`).join('');
+  document.getElementById('gRewards').innerHTML = game.rewards.length ? game.rewards.map(r=>`<div class="rw ${r.claimed?'done':''}"><span>🎁 ${r.name.replace(/[<>&]/g,'')}</span><span class="cost">${r.cost} ⭐</span>${r.claimed?'<span class="muted">claimed</span>':`<button class="btn" ${stars<r.cost?'style="opacity:.4" title="Not enough stars yet"':''} onclick="claimReward('${r.cid}')">Claim</button>`}</div>`).join('') : '<div class="muted">No rewards yet — add something you really want below.</div>';
+}
+async function addReward(){
+  const n=document.getElementById('rwName').value.trim(), c=parseInt(document.getElementById('rwCost').value,10);
+  if(!n||isNaN(c)||c<1) return;
+  const r={cid:'reward-'+uid(),name:n,cost:c,claimed:false}; game.rewards.push(r);
+  document.getElementById('rwName').value=''; document.getElementById('rwCost').value=''; renderGame();
+  await gameWrite({cid:r.cid,kind:'reward',entry_date:TODAY,num1:0,num2:c,label:n});
+}
+async function claimReward(cid){
+  const r=game.rewards.find(x=>x.cid===cid); if(!r||r.claimed) return;
+  const spent=game.rewards.filter(x=>x.claimed).reduce((s,x)=>s+x.cost,0);
+  if(greenWeeks().length-spent<r.cost) return;
+  r.claimed=true; renderGame();
+  await gameWrite({cid:r.cid,kind:'reward',entry_date:TODAY,num1:1,num2:r.cost,label:r.name});
+}
 
 // ===================== REPORT (Toggl-style, week / month) =====================
 const CATS=[
