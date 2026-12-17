@@ -337,7 +337,7 @@ textarea:focus{outline:none;border-color:var(--accent)}
       <div><label>✅ What worked this week</label><textarea id="rvGood" placeholder="e.g. treadmill at 6am worked every day"></textarea></div>
       <div><label>🔧 What to adjust</label><textarea id="rvAdjust" placeholder="e.g. solo English at 7pm failed 3 times — move it"></textarea></div>
     </div>
-    <div style="display:flex;justify-content:flex-end;margin-top:.6rem"><button class="btn" onclick="saveReview()"><i class="fa-solid fa-floppy-disk"></i> Save review</button></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:.6rem"><span class="muted" id="rvMsg" style="margin-right:10px;align-self:center"></span><button class="btn" id="rvBtn" onclick="saveReview()"><i class="fa-solid fa-floppy-disk"></i> Save review</button></div>
     <div class="muted" style="margin-top:.6rem">Score = 60% English (Preply, solo, passive, speaking) + 40% body (treadmill, gym, boxing). One square = one hour (solo English: 30 min) / one session. Teal squares are extra work above the goal (stretch: treadmill 20h, passive 34h).</div>
   </div>
 
@@ -705,7 +705,7 @@ const DECK=[
   {icon:'🔁', text:'Shadow 5 minutes of a podcast every day for 5 days.'},
   {icon:'📖', text:'Read an article in English out loud and record it.'},
 ];
-async function gameWrite(row){ if(!sb) return; const r=await sb.from('fitness_log').upsert(row,{onConflict:'cid'}); if(r.error){ setSync('fa-triangle-exclamation','Save failed — '+r.error.message,'var(--amber)'); return false; } return true; }
+async function gameWrite(row){ if(!sb) return; const r=await sb.from('fitness_log').upsert(row,{onConflict:'cid'}); if(r.error){ setSync('fa-triangle-exclamation','Save failed — '+r.error.message,'var(--amber)'); return false; } setSync('fa-cloud','Saved · '+new Date().toLocaleTimeString(),'var(--teal)'); return true; }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
 // Debt: missed solo minutes. New debt grows 50% ONCE, on the Sunday that closes its week; old debt never grows again.
@@ -879,8 +879,13 @@ function renderSpeak(){
 async function saveReview(){
   const mon=addDays(CUR_MON,7*weekOffset), v={good:document.getElementById('rvGood').value.trim(),adjust:document.getElementById('rvAdjust').value.trim()};
   game.reviews[mon]=v;
-  const ok=await gameWrite({cid:'review-'+mon,kind:'review',entry_date:mon,num1:null,num2:null,label:JSON.stringify(v)});
-  if(ok!==false) setSync('fa-cloud','Review saved · '+new Date().toLocaleTimeString(),'var(--teal)');
+  const btn=document.getElementById('rvBtn'), msg=document.getElementById('rvMsg');
+  btn.disabled=true; btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Saving…'; msg.textContent='';
+  const ok=await gameWrite({cid:'review-'+mon,kind:'review',entry_date:mon,num1:0,num2:null,label:JSON.stringify(v)});
+  btn.disabled=false;
+  if(ok===false){ btn.innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save review'; msg.style.color='var(--red)'; msg.textContent='Could not save — try again'; return; }
+  btn.innerHTML='<i class="fa-solid fa-check" style="color:var(--green)"></i> Saved'; msg.style.color='var(--green)'; msg.textContent='Saved for '+shortDate(mon)+' week';
+  setTimeout(()=>{ btn.innerHTML='<i class="fa-solid fa-floppy-disk"></i> Save review'; msg.textContent=''; },2500);
 }
 function renderWeight(){
   if(!document.getElementById('chWeight')) return;
