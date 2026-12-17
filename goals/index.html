@@ -201,7 +201,7 @@ textarea:focus{outline:none;border-color:var(--accent)}
 .blk.plan{left:2px;right:2px;border:1px dashed var(--border-strong);color:var(--text-3);background:rgba(255,255,255,.015)}
 .blk.plan.ok{border:1px solid rgba(62,224,138,.55);background:rgba(62,224,138,.1);color:var(--green)}
 .blk.plan.miss{border-color:rgba(255,91,110,.45);color:var(--red)}
-.blk.done{left:38%;right:2px;color:#0b0f1a;font-weight:700;opacity:.92;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.blk.done{pointer-events:none;left:38%;right:2px;color:#0b0f1a;font-weight:700;opacity:.92;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .callegend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2);margin-top:.8rem}
 .callegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
 .ptag{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0}
@@ -209,6 +209,17 @@ textarea:focus{outline:none;border-color:var(--accent)}
 .plog div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:12.5px}
 .plog div:first-child{border-top:none}
 .plog em{font-style:normal;color:var(--text-3);font-family:'JetBrains Mono',monospace}
+.blk.plan{cursor:pointer;transition:border-color .15s,background .15s}
+.blk.plan:hover{border-color:var(--accent);background:rgba(91,140,255,.12);color:var(--text)}
+.calpop{position:absolute;z-index:60;width:290px;background:var(--card-2);border:1px solid var(--border-strong);border-radius:14px;padding:1rem;box-shadow:0 20px 50px rgba(0,0,0,.55)}
+.calpop h4{font-size:14px;margin-bottom:2px}
+.calpop .sub{font-size:12px;color:var(--text-2);margin-bottom:.7rem}
+.calpop .times{display:flex;gap:6px;align-items:center;margin-bottom:.6rem}
+.calpop input[type=time],.calpop select,.calpop input[type=text]{background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;padding:.45rem .55rem;border-radius:9px;color-scheme:dark}
+.calpop .acts{display:flex;flex-direction:column;gap:6px;margin-top:.4rem}
+.calpop .acts .btn{justify-content:center}
+.calpop .x{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--text-3);font-size:16px;cursor:pointer}
+.calpop .msg{font-size:12px;margin-top:.5rem;min-height:14px}
 @media(max-width:700px){.cal{font-size:9px}.blk{font-size:9px}}
 @media(max-width:900px){.sw,.review{grid-template-columns:1fr}}
 @media(max-width:900px){.gstats{grid-template-columns:repeat(2,1fr)}.alert{flex-wrap:wrap}.alert .acts{margin-left:0}}
@@ -376,13 +387,10 @@ textarea:focus{outline:none;border-color:var(--accent)}
     <div class="muted" style="margin-top:.6rem">Score = 60% English (Preply, solo, passive, speaking) + 40% body (treadmill, gym, boxing). One square = one hour (solo English: 30 min) / one session. Teal squares are extra work above the goal (stretch: treadmill 20h, passive 34h).</div>
   </div>
 
-  <div class="panel">
-    <div class="ph"><h2><i class="fa-solid fa-calendar-week"></i> Day by day</h2><span class="muted">Mon → Sun</span></div>
-    <div style="overflow-x:auto"><table class="days" id="daysTbl"></table></div>
-  </div>
-
-  <div class="panel" id="calPanel">
-    <div class="ph"><h2><i class="fa-solid fa-calendar-days"></i> Plan vs done</h2><span class="muted" id="calLbl">same week as above</span></div>
+  <div class="panel" id="calPanel" style="position:relative">
+    <div class="ph"><h2><i class="fa-solid fa-calendar-days"></i> Plan vs done</h2><div style="display:flex;gap:10px;align-items:center"><span class="muted" id="calLbl">same week as above</span><button class="btn" onclick="calAdd(event)"><i class="fa-solid fa-plus"></i> Add to plan</button></div></div>
+    <div class="muted" style="margin:-.4rem 0 .8rem">Click a planned block to log it as done (with its times), adjust the times, or change the plan.</div>
+    <div class="calpop" id="calPop" style="display:none"></div>
     <div style="overflow-x:auto"><div class="cal" id="cal" style="min-width:640px"></div></div>
     <div class="callegend">
       <span><i style="border:1px dashed var(--border-strong)"></i>planned</span>
@@ -518,7 +526,7 @@ async function loadAll(){
       sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
-      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist']),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan']),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     const soloSet=new Set();
@@ -543,6 +551,7 @@ async function loadAll(){
       else if(r.kind==='session'){ try{ const j=JSON.parse(r.label||'{}'); (sessions[r.entry_date]=sessions[r.entry_date]||[]).push({a:j.a,s:j.s,e:j.e,min:+r.num1||0}); }catch(e){} }
       else if(r.kind==='passive_meta'){ try{ passiveMeta[r.cid.replace('pm-','')]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='toggl_hist') game.hist[r.label]=(+r.num1||0);
+      else if(r.kind==='plan' && r.cid===PLAN_CID){ try{ const pl=JSON.parse(r.label||'{}'); if(pl&&typeof pl==='object') planBlocks=pl; }catch(e){} }
     });
     passiveRows={}; (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); (passiveRows[r.entry_date]=passiveRows[r.entry_date]||[]).push(r); });
     setSync('fa-cloud','Synced · '+new Date().toLocaleTimeString(),'var(--teal)');
@@ -713,7 +722,7 @@ function renderWeek(){
     ['Passive',   d=>{const m=(data[d]||{}).passive||0; return cell(d, m?fmtH(m)+'h':'·', m>0);}],
     ['Speaking',  d=>{const n=(data[d]||{}).speak||0; return cell(d, n?('🎙'+(n>1?'×'+n:'')):'·', n>0);}],
   ];
-  document.getElementById('daysTbl').innerHTML=`<tr><th></th>${days.map((d,i)=>`<th>${names[i]}<br>${parseISO(d).getDate()}</th>`).join('')}</tr>`+
+  const daysTblEl=document.getElementById('daysTbl'); if(daysTblEl) daysTblEl.innerHTML=`<tr><th></th>${days.map((d,i)=>`<th>${names[i]}<br>${parseISO(d).getDate()}</th>`).join('')}</tr>`+
     rows.map(([n,f])=>`<tr><td>${n}</td>${days.map(f).join('')}</tr>`).join('');
   const rv=game.reviews[mon]||{}, a=document.activeElement;
   if(a!==document.getElementById('rvGood')) document.getElementById('rvGood').value=rv.good||'';
@@ -1043,7 +1052,7 @@ async function timerStop(){
 // ===================== PLAN VS DONE (Toggl calendar view) =====================
 const CAL_START=5, CAL_END=23, CAL_PX=28;
 // The routine from the calendar plan (0 = Monday).
-const PLAN_BLOCKS={
+const DEFAULT_PLAN={
   0:[['treino','Gym','05:15','06:00'],['tread','Treadmill','06:00','08:00'],['preply','Preply','08:00','08:50'],['passive','Passive','12:00','13:20'],['solo','Solo','19:00','19:30']],
   1:[['boxe','Boxing','06:00','07:00'],['preply','Preply','08:00','08:50'],['passive','Passive','12:00','14:00'],['passive','Passive · dinner','18:00','19:00'],['solo','Solo','19:00','19:30']],
   2:[['treino','Gym','05:15','06:00'],['tread','Treadmill','06:00','08:00'],['preply','Preply','08:00','08:50'],['passive','Passive','12:00','13:20'],['solo','Solo','19:00','19:30']],
@@ -1055,6 +1064,10 @@ const PLAN_BLOCKS={
 const DONE_COLORS={tread:'#5b8cff',passive:'#28d9b0',solo:'#ffb43d'};
 function yOf(hmStr){ const m=hmToMin(hmStr); return Math.max(0,Math.min((CAL_END-CAL_START)*60,m-CAL_START*60))*CAL_PX/60; }
 function blockStyle(s,e){ const top=yOf(s), h=Math.max(12,yOf(e)-top); return `top:${top}px;height:${h}px`; }
+// The plan is editable and saved in fitness_log (kind 'plan', cid plan-leticia, label = JSON). Until edited, DEFAULT_PLAN is used.
+let planBlocks=JSON.parse(JSON.stringify(DEFAULT_PLAN));
+const PLAN_CID='plan-'+PERSON;
+const PLAN_KINDS={tread:'Treadmill',passive:'Passive',solo:'Solo',treino:'Gym',boxe:'Boxing',preply:'Preply'};
 function renderCal(){
   const el=document.getElementById('cal'); if(!el) return;
   const mon=addDays(CUR_MON,7*weekOffset), days=weekDays(mon), names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -1066,14 +1079,14 @@ function renderCal(){
     const x=data[d]||{}, past=d<TODAY, isToday=d===TODAY;
     const sess=sessions[d]||[], prow=passiveRows[d]||[];
     // planned blocks
-    const plan=(PLAN_BLOCKS[i]||[]).map(([k,label,s,e])=>{
+    const plan=(planBlocks[i]||[]).map(([k,label,s,e],j)=>{
       let ok=false;
       if(k==='treino'||k==='boxe'||k==='preply') ok=!!x[k];
       else if(k==='tread') ok=(x.tread||0)>=60;
       else if(k==='solo') ok=(x.solo||0)>=30;
       else if(k==='passive') ok=prow.some(r=>{ const a=hmToMin(r.start_time), b=hmToMin(r.end_time); return a!=null&&b!=null&&a<hmToMin(e)&&b>hmToMin(s); });
       const cls= ok?'ok' : (past?'miss':'');
-      return `<div class="blk plan ${cls}" style="${blockStyle(s,e)}" title="${label} ${s}–${e}">${ok?'✓ ':''}${label}<br><span style="opacity:.7">${s}</span></div>`;
+      return `<div class="blk plan ${cls}" style="${blockStyle(s,e)}" title="${label} ${s}–${e} · click to log or edit" onclick="calClick(event,${i},${j},'${d}',${ok})">${ok?'✓ ':''}${label}<br><span style="opacity:.7">${s}</span></div>`;
     }).join('');
     // done blocks with real times
     const done=[
@@ -1089,6 +1102,94 @@ function renderCal(){
   }).join('');
   el.innerHTML=hcol+cols;
 }
+
+// ===================== PLAN VS DONE · click a block to log / edit =====================
+let calSel=null; // {i,j,d} or {add:true}
+async function setHabit(date,id,on){
+  day(date)[id]=on;
+  if(!sb) return;
+  const person = id==='treino' ? PERSON : PERSON_G;
+  const res = on ? await sb.from('habit_logs').upsert({person,habit_id:id,log_date:date,done:true},{onConflict:'person,habit_id,log_date'})
+                 : await sb.from('habit_logs').delete().match({person,habit_id:id,log_date:date});
+  if(res.error) throw res.error;
+}
+function placePop(ev){
+  const pop=document.getElementById('calPop'), panel=document.getElementById('calPanel').getBoundingClientRect();
+  let x=ev.clientX-panel.left+10, y=ev.clientY-panel.top+10;
+  x=Math.min(x, panel.width-300); x=Math.max(10,x);
+  pop.style.left=x+'px'; pop.style.top=y+'px'; pop.style.display='block';
+}
+function closePop(){ document.getElementById('calPop').style.display='none'; calSel=null; }
+function calClick(ev,i,j,d,ok){
+  ev.stopPropagation();
+  const [k,label,s,e]=planBlocks[i][j];
+  calSel={i,j,d};
+  const future=d>TODAY;
+  const pop=document.getElementById('calPop');
+  pop.innerHTML=`<button class="x" onclick="closePop()">×</button>
+    <h4>${esc(label)}</h4><div class="sub">${PLAN_KINDS[k]||k} · ${parseISO(d).toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})}${ok?' · <b style="color:var(--green)">done ✓</b>':''}</div>
+    <div class="times"><input type="time" id="cpS" value="${s}"><span class="muted">→</span><input type="time" id="cpE" value="${e}"></div>
+    ${k==='passive'?`<div class="times"><input type="text" id="cpDesc" placeholder="What? (optional)" style="flex:1"><select id="cpTag"><option value="">Type…</option><option>Series</option><option>Podcast</option><option>YouTube</option><option>Music</option><option>Audiobook</option><option>Other</option></select></div>`:''}
+    <div class="acts">
+      <button class="btn go" ${future?'disabled style="opacity:.4" title="This day has not happened yet"':''} onclick="calLog()"><i class="fa-solid fa-check"></i> ${ok?'Log again':'Log as done'}</button>
+      <button class="btn" onclick="calSavePlan()"><i class="fa-solid fa-pen"></i> Save these times as the plan</button>
+      <button class="btn" onclick="calDelPlan()" style="color:var(--red)"><i class="fa-solid fa-trash"></i> Remove from plan</button>
+    </div><div class="msg" id="cpMsg"></div>`;
+  placePop(ev);
+}
+function calAdd(ev){
+  ev.stopPropagation(); calSel={add:true};
+  const pop=document.getElementById('calPop');
+  pop.innerHTML=`<button class="x" onclick="closePop()">×</button><h4>Add to plan</h4><div class="sub">Repeats every week on that day</div>
+    <div class="times"><select id="cpDay">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select>
+    <select id="cpKind">${Object.entries(PLAN_KINDS).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
+    <div class="times"><input type="time" id="cpS" value="07:00"><span class="muted">→</span><input type="time" id="cpE" value="08:00"></div>
+    <div class="acts"><button class="btn go" onclick="calAddSave()"><i class="fa-solid fa-plus"></i> Add</button></div><div class="msg" id="cpMsg"></div>`;
+  placePop(ev);
+}
+function cpTimes(){ const s=document.getElementById('cpS').value, e=document.getElementById('cpE').value, a=hmToMin(s), b=hmToMin(e); return (a==null||b==null||b<=a)?null:{s,e,min:b-a}; }
+function cpMsg(t,c){ const m=document.getElementById('cpMsg'); if(m){ m.style.color=c||'var(--text-2)'; m.textContent=t; } }
+async function savePlan(){ if(!sb) return true; const r=await sb.from('fitness_log').upsert({cid:PLAN_CID,kind:'plan',entry_date:TODAY,num1:0,num2:null,label:JSON.stringify(planBlocks)},{onConflict:'cid'}); if(r.error){ cpMsg('Could not save plan — '+r.error.message,'var(--red)'); return false; } return true; }
+async function calLog(){
+  if(!calSel||calSel.add) return;
+  const {i,j,d}=calSel, k=planBlocks[i][j][0], t=cpTimes();
+  if(!t){ cpMsg('End must be after start.','var(--red)'); return; }
+  cpMsg('Saving…');
+  try{
+    if(k==='tread'||k==='solo'){
+      if(k==='tread') await saveTread(d,(day(d).tread||0)+t.min); else await saveSolo(d,(day(d).solo||0)+t.min);
+      (sessions[d]=sessions[d]||[]).push({a:k,s:t.s,e:t.e,min:t.min});
+      if(sb) await sb.from('fitness_log').insert({cid:'sess-'+uid(),kind:'session',entry_date:d,num1:t.min,num2:null,label:JSON.stringify({a:k,s:t.s,e:t.e})});
+    }else if(k==='passive'){
+      const desc=(document.getElementById('cpDesc')||{}).value||'', tag=(document.getElementById('cpTag')||{}).value||'';
+      if(sb) await insertPassive(d,t.s,t.e,t.min,{desc:desc.trim(),tag});
+    }else{
+      await setHabit(d,k,true);
+    }
+    closePop();
+    setSync('fa-cloud',`${PLAN_KINDS[k]} logged for ${shortDate(d)}`,'var(--teal)');
+    await loadAll();
+  }catch(err){ cpMsg('Save failed — '+(err.message||err),'var(--red)'); }
+}
+async function calSavePlan(){
+  if(!calSel||calSel.add) return;
+  const t=cpTimes(); if(!t){ cpMsg('End must be after start.','var(--red)'); return; }
+  const b=planBlocks[calSel.i][calSel.j]; b[2]=t.s; b[3]=t.e;
+  planBlocks[calSel.i].sort((x,y)=>x[2].localeCompare(y[2]));
+  if(await savePlan()){ closePop(); renderCal(); }
+}
+async function calDelPlan(){
+  if(!calSel||calSel.add) return;
+  planBlocks[calSel.i].splice(calSel.j,1);
+  if(await savePlan()){ closePop(); renderCal(); }
+}
+async function calAddSave(){
+  const t=cpTimes(); if(!t){ cpMsg('End must be after start.','var(--red)'); return; }
+  const i=+document.getElementById('cpDay').value, k=document.getElementById('cpKind').value;
+  (planBlocks[i]=planBlocks[i]||[]).push([k,PLAN_KINDS[k],t.s,t.e]); planBlocks[i].sort((x,y)=>x[2].localeCompare(y[2]));
+  if(await savePlan()){ closePop(); renderCal(); }
+}
+document.addEventListener('click',e=>{ const pop=document.getElementById('calPop'); if(pop&&pop.style.display==='block'&&!pop.contains(e.target)) closePop(); });
 
 // ===================== PASSIVE: what / which type (report) =====================
 function renderPassiveReport(days){
