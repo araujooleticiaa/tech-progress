@@ -181,6 +181,35 @@ textarea:focus{outline:none;border-color:var(--accent)}
 .review textarea{min-height:80px}
 .review label{font-size:12px;font-weight:700;color:var(--text-2);display:block;margin-bottom:5px}
 .charts .wide{grid-column:1/-1}
+.timerbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem 1rem;margin-bottom:1rem}
+.timerbar.on{border-color:rgba(255,91,110,.5);background:rgba(255,91,110,.07)}
+.timerbar select,.tm select{background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;padding:.5rem .6rem;border-radius:10px}
+.timerbar .clock{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:800;color:var(--red);min-width:110px}
+.timerbar .dotlive{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.btn.go{background:linear-gradient(135deg,var(--green),var(--teal));color:#0b0f1a;border:none}
+.btn.stop{background:var(--red);color:#fff;border:none}
+.cal{display:grid;grid-template-columns:44px repeat(7,minmax(0,1fr));gap:0;position:relative;font-size:11px}
+.cal .hcol div{height:28px;color:var(--text-3);text-align:right;padding-right:6px;transform:translateY(-6px)}
+.cal .dcol{position:relative;border-left:1px solid var(--border);height:504px;background:repeating-linear-gradient(to bottom,transparent 0 27px,rgba(37,45,64,.6) 27px 28px)}
+.cal .dcol.today{background-color:rgba(91,140,255,.05)}
+.cal .dh{text-align:center;font-weight:700;font-size:11.5px;color:var(--text-2);padding:4px 0 6px}
+.cal .dh.today{color:var(--accent)}
+.cal .untimed{min-height:22px;padding:2px 3px;display:flex;flex-direction:column;gap:2px}
+.cal .untimed span{font-size:10px;border-radius:4px;padding:1px 4px;color:#0b0f1a;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk{position:absolute;border-radius:5px;padding:2px 4px;overflow:hidden;line-height:1.2;font-size:10.5px}
+.blk.plan{left:2px;right:2px;border:1px dashed var(--border-strong);color:var(--text-3);background:rgba(255,255,255,.015)}
+.blk.plan.ok{border:1px solid rgba(62,224,138,.55);background:rgba(62,224,138,.1);color:var(--green)}
+.blk.plan.miss{border-color:rgba(255,91,110,.45);color:var(--red)}
+.blk.done{left:38%;right:2px;color:#0b0f1a;font-weight:700;opacity:.92;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.callegend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--text-2);margin-top:.8rem}
+.callegend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.ptag{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0}
+.ptag .b{flex:1;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}.ptag .b div{height:100%;background:var(--teal)}
+.plog div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:12.5px}
+.plog div:first-child{border-top:none}
+.plog em{font-style:normal;color:var(--text-3);font-family:'JetBrains Mono',monospace}
+@media(max-width:700px){.cal{font-size:9px}.blk{font-size:9px}}
 @media(max-width:900px){.sw,.review{grid-template-columns:1fr}}
 @media(max-width:900px){.gstats{grid-template-columns:repeat(2,1fr)}.alert{flex-wrap:wrap}.alert .acts{margin-left:0}}
 @media(max-width:900px){.rstats{grid-template-columns:repeat(2,1fr)}.rgrid{grid-template-columns:1fr}}
@@ -229,6 +258,7 @@ textarea:focus{outline:none;border-color:var(--accent)}
     <div class="ph"><h2><i class="fa-solid fa-gamepad"></i> English quest · road to B1</h2><span class="muted" id="gEta">–</span></div>
     <div class="lvl"><div class="badge" id="gBadge">A2</div><div class="xpbar"><div id="gBar" style="width:0%"></div></div></div>
     <div class="xpmarks"><span>A2</span><span>A2+</span><span>B1−</span><span>B1</span></div>
+    <div class="muted" id="gHist" style="margin-top:.5rem"></div>
     <div class="gstats">
       <div><b id="gXp">0</b><span>XP · active ×3, passive ×1</span></div>
       <div><b id="gLevel">1</b><span>level (of 12)</span></div>
@@ -256,6 +286,7 @@ textarea:focus{outline:none;border-color:var(--accent)}
         <button class="btn" onclick="goToday()" title="Jump to today"><i class="fa-solid fa-calendar-day"></i> Today</button>
       </div>
     </div>
+    <div class="timerbar" id="timerBar"></div>
     <div class="checkin">
       <div class="tmcol">
         <div class="tm">
@@ -273,6 +304,10 @@ textarea:focus{outline:none;border-color:var(--accent)}
         <div class="tm">
           <div class="muted"><i class="fa-solid fa-headphones"></i> Passive English on this day </div>
           <div class="big" id="ciPassive">0h 00m</div>
+          <div class="row" style="margin-bottom:.6rem">
+            <input type="text" id="pDesc" placeholder="What? e.g. Friends S02, 6 Minute English" style="flex:1;min-width:160px">
+            <select id="pTag"><option value="">Type…</option><option>Series</option><option>Podcast</option><option>YouTube</option><option>Music</option><option>Audiobook</option><option>Other</option></select>
+          </div>
           <div class="row">
             <button class="btn" onclick="addPassive(-30)">−30m</button>
             <button class="btn" onclick="addPassive(30)">+30m</button>
@@ -346,6 +381,18 @@ textarea:focus{outline:none;border-color:var(--accent)}
     <div style="overflow-x:auto"><table class="days" id="daysTbl"></table></div>
   </div>
 
+  <div class="panel" id="calPanel">
+    <div class="ph"><h2><i class="fa-solid fa-calendar-days"></i> Plan vs done</h2><span class="muted" id="calLbl">same week as above</span></div>
+    <div style="overflow-x:auto"><div class="cal" id="cal" style="min-width:640px"></div></div>
+    <div class="callegend">
+      <span><i style="border:1px dashed var(--border-strong)"></i>planned</span>
+      <span><i style="background:rgba(62,224,138,.25);border:1px solid var(--green)"></i>planned · done ✓</span>
+      <span><i style="border:1px dashed var(--red)"></i>planned · missed</span>
+      <span><i style="background:#5b8cff"></i>treadmill</span><span><i style="background:#28d9b0"></i>passive</span><span><i style="background:#ffb43d"></i>solo</span>
+      <span class="muted">Times come from the timer and from passive blocks. Minutes added with +30m have no time, so they show in the strip at the top of the day.</span>
+    </div>
+  </div>
+
   <div class="panel" id="reportPanel">
     <div class="ph">
       <h2><i class="fa-solid fa-chart-pie"></i> Report</h2>
@@ -369,6 +416,10 @@ textarea:focus{outline:none;border-color:var(--accent)}
       <div class="rbox"><h3>Distribution</h3><div class="donut"><canvas id="rDonut"></canvas><div class="mid"><b id="rDonutTot">0h00</b><span>total</span></div></div><div class="dleg" id="rLeg"></div></div>
     </div>
     <div class="rbox" style="padding:.4rem .6rem"><table class="rtable" id="rTable"></table></div>
+    <div class="rgrid" style="margin-top:1.2rem;margin-bottom:0">
+      <div class="rbox"><h3>Passive English · what you watched / listened</h3><div class="plog" id="rPlog"></div></div>
+      <div class="rbox"><h3>Passive English · by type</h3><div id="rPtags"></div></div>
+    </div>
     <div class="muted" style="margin-top:.6rem">Gym, boxing and Preply count as one session each (gym 45 min · boxing 1h · Preply 50 min). Treadmill, passive and solo English use the minutes you logged.</div>
   </div>
 
@@ -453,6 +504,9 @@ const CHART_WEEKS=12, HEAT_WEEKS=16;
 let data={};
 let weekOffset=0;
 let passiveRows={}; // date -> time_entries rows (Passive study)
+let timer=null;      // running timer {act,start,desc,tag} (fitness_log kind 'timer_active')
+let sessions={};     // date -> [{a,s,e,min}] timed treadmill / solo blocks (kind 'session')
+let passiveMeta={};  // time_entries id -> {desc,tag} (kind 'passive_meta')
 function day(d){ return data[d]||(data[d]={tread:0,passive:0,solo:0,speak:0,speakSec:0}); }
 
 async function loadAll(){
@@ -464,7 +518,7 @@ async function loadAll(){
       sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
-      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight']),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist']),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     const soloSet=new Set();
@@ -474,7 +528,8 @@ async function loadAll(){
       if(r.person===PERSON_G && ['boxe','preply'].includes(r.habit_id)) day(r.log_date)[r.habit_id]=true;
       if(r.person===PERSON_G && r.habit_id==='solo' && !soloSet.has(r.log_date)) day(r.log_date).solo=30;
     });
-    game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[]};
+    game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[],hist:{}};
+    timer=null; sessions={}; passiveMeta={};
     if(!gm.error) (gm.data||[]).forEach(r=>{
       if(r.kind==='debt_pay') game.pays.push({date:r.entry_date,min:+r.num1||0,label:r.label});
       else if(r.kind==='card_done') game.cardsDone.add(r.entry_date);
@@ -484,6 +539,10 @@ async function loadAll(){
       else if(r.kind==='speak_test') game.tests[r.cid.replace('test-','')]={cid:r.cid,date:r.entry_date,self:r.num1,teacher:r.num2};
       else if(r.kind==='review'){ try{ game.reviews[r.entry_date]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='weight') game.weights.push({cid:r.cid,date:r.entry_date,kg:+r.num1||0});
+      else if(r.kind==='timer_active'){ try{ timer=Object.assign({start:+r.num1},JSON.parse(r.label||'{}')); }catch(e){} }
+      else if(r.kind==='session'){ try{ const j=JSON.parse(r.label||'{}'); (sessions[r.entry_date]=sessions[r.entry_date]||[]).push({a:j.a,s:j.s,e:j.e,min:+r.num1||0}); }catch(e){} }
+      else if(r.kind==='passive_meta'){ try{ passiveMeta[r.cid.replace('pm-','')]=JSON.parse(r.label||'{}'); }catch(e){} }
+      else if(r.kind==='toggl_hist') game.hist[r.label]=(+r.num1||0);
     });
     passiveRows={}; (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); (passiveRows[r.entry_date]=passiveRows[r.entry_date]||[]).push(r); });
     setSync('fa-cloud','Synced · '+new Date().toLocaleTimeString(),'var(--teal)');
@@ -518,14 +577,21 @@ function pad(n){ return String(n).padStart(2,'0'); }
 function hm(min){ min=((min%1440)+1440)%1440; return pad(Math.floor(min/60))+':'+pad(min%60); }
 function hmToMin(s){ const m=/^(\d{1,2}):(\d{2})/.exec(s||''); return m?(+m[1])*60+(+m[2]):null; }
 let passiveBusy=false;
-async function changePassive(date,delta){
+// Inserts one Passive study block (real start/end) plus its description / type, if any.
+async function insertPassive(date,start,end,minutes,meta){
+  const res=await sb.from('time_entries').insert({entry_date:date,project:'Passive study',start_time:start,end_time:end,minutes}).select('id');
+  if(res.error) throw res.error;
+  const id=res.data&&res.data[0]&&res.data[0].id;
+  if(id && meta && (meta.desc||meta.tag)){ passiveMeta[id]=meta; await sb.from('fitness_log').upsert({cid:'pm-'+id,kind:'passive_meta',entry_date:date,num1:0,num2:null,label:JSON.stringify(meta)},{onConflict:'cid'}); }
+}
+function passiveInputMeta(){ return {desc:(document.getElementById('pDesc').value||'').trim(), tag:document.getElementById('pTag').value||''}; }
+async function changePassive(date,delta,meta){
   if(!sb||!delta||passiveBusy) return;
   passiveBusy=true;
   try{
     if(delta>0){
       const now=new Date(); const end = date===TODAY ? now.getHours()*60+now.getMinutes() : 21*60;
-      const res=await sb.from('time_entries').insert({entry_date:date,project:'Passive study',start_time:hm(end-delta),end_time:hm(end),minutes:delta});
-      if(res.error) throw res.error;
+      await insertPassive(date,hm(end-delta),hm(end),delta,meta||passiveInputMeta());
     }else{
       let left=-delta;
       const rows=(passiveRows[date]||[]).slice().sort((a,b)=>String(b.end_time||'').localeCompare(String(a.end_time||'')));
@@ -566,7 +632,7 @@ function addTread(delta){ const d=document.getElementById('ciDate').value||TODAY
 function setTreadFromInput(){ const d=document.getElementById('ciDate').value||TODAY; const v=parseInt(document.getElementById('ciTreadSet').value,10); if(isNaN(v)||v<0) return; document.getElementById('ciTreadSet').value=''; saveTread(d,v); }
 function shiftDay(n){ const el=document.getElementById('ciDate'); const v=addDays(el.value||TODAY,n); if(v<PLAN_START) return; el.value=v; renderCheckin(); }
 function goToday(){ document.getElementById('ciDate').value = TODAY<PLAN_START ? PLAN_START : TODAY; renderCheckin(); }
-function shiftWeek(n){ weekOffset=Math.max(-CUR_IDX,weekOffset+n); renderWeek(); } // back to week 1, forward without limit
+function shiftWeek(n){ weekOffset=Math.max(-CUR_IDX,weekOffset+n); renderWeek(); renderCal(); } // back to week 1, forward without limit
 
 // ===================== SCORING =====================
 function weekTotals(mon){
@@ -594,7 +660,7 @@ function streakInfo(){
 function streak(){ return streakInfo().n; }
 
 // ===================== RENDER =====================
-function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); renderSpeak(); renderWeight(); document.getElementById('streakNum').textContent=streak(); }
+function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); renderSpeak(); renderWeight(); renderTimer(); renderCal(); document.getElementById('streakNum').textContent=streak(); }
 
 function renderStats(){
   const t=weekTotals(CUR_MON), p=weekScore(t);
@@ -688,7 +754,7 @@ function renderHeat(){
 //   kind='debt_pay'  one row per boring task done, num1 = minutes paid, label = task
 //   kind='card_done' cid=card-<monday>, entry_date = monday of the week the card is for
 //   kind='reward'    cid=reward-<id>, label = name, num2 = cost in ⭐, num1 = 1 when claimed
-let game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[]};
+let game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[],hist:{}};
 const DAILY_SOLO=30, PAY_MIN=15;
 const GAME_START='2026-12-17'; // debt and penalty cards count from here (rules started on 16 Dec)
 const PAY_TASKS=[
@@ -734,11 +800,14 @@ function cardFor(mon){ const k=PLAN_MONS.indexOf(mon); return DECK[(k*3+1)%DECK.
 function pendingCards(){ return closedWeeks().filter(m=>addDays(m,6)>=GAME_START && weekScore(weekTotals(m))<0.7 && !game.cardsDone.has(m)); }
 async function cardDone(mon){ game.cardsDone.add(mon); renderGame(); await gameWrite({cid:'card-'+mon,kind:'card_done',entry_date:mon,num1:1,num2:null,label:null}); }
 
-const XP_PER_LEVEL=5000, MAX_LEVEL=12, B1_XP=XP_PER_LEVEL*MAX_LEVEL;
+// B1 ≈ 500h of active-equivalent English. Toggl history before 7 Dec counts: 'English' as active (×3), 'listen english' as passive (×1).
+const XP_PER_LEVEL=7500, MAX_LEVEL=12, B1_XP=XP_PER_LEVEL*MAX_LEVEL;
+function histXp(){ return Math.round((game.hist['English']||0)*3 + (game.hist['listen english']||0)); }
 function xpTotals(){
   let act=0, pas=0, preply=0;
   for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.preply?50:0)+(x.speakSec||0)/60; pas+=x.passive||0; if(x.preply) preply++; }
-  return {xp:Math.round(act*3+pas), act, pas, preply};
+  const planXp=Math.round(act*3+pas);
+  return {xp:planXp+histXp(), planXp, act, pas, preply};
 }
 function cefr(xp){ return xp>=B1_XP?'B1':xp>=B1_XP*2/3?'B1−':xp>=B1_XP/3?'A2+':'A2'; }
 function greenWeeks(){ return closedWeeks().filter(m=>weekScore(weekTotals(m))>=0.9); }
@@ -753,16 +822,18 @@ function renderGame(){
   cards.forEach(m=>{ const c=cardFor(m); al+=`<div class="alert card"><div class="ai">${c.icon}</div><div><h3>Penalty card · week ${PLAN_MONS.indexOf(m)+1} closed below 70%</h3><p>${c.text}</p></div><div class="acts"><button class="btn" onclick="cardDone('${m}')"><i class="fa-solid fa-check"></i> Done</button></div></div>`; });
   document.getElementById('alerts').innerHTML=al;
 
-  const {xp,act,pas,preply}=xpTotals(), lvl=Math.min(MAX_LEVEL,Math.floor(xp/XP_PER_LEVEL)+1);
+  const {xp,planXp,act,pas,preply}=xpTotals(), lvl=Math.min(MAX_LEVEL,Math.floor(xp/XP_PER_LEVEL)+1);
   document.getElementById('gBadge').textContent=cefr(xp);
   document.getElementById('gBar').style.width=Math.min(100,xp/B1_XP*100)+'%';
   document.getElementById('gXp').textContent=xp.toLocaleString('en');
+  const hE=game.hist['English']||0, hL=game.hist['listen english']||0;
+  document.getElementById('gHist').textContent = (hE||hL) ? `Includes your Toggl history before 7 Dec: English ${Math.round(hE/60)}h (active) · listen english ${Math.round(hL/60)}h (passive) = ${histXp().toLocaleString('en')} XP` : '';
   document.getElementById('gLevel').textContent=xp>=B1_XP?'B1 🎉':lvl;
   const {bank}=streakInfo(); document.getElementById('gShield').textContent=bank;
   const spent=game.rewards.filter(r=>r.claimed).reduce((s,r)=>s+r.cost,0), stars=greenWeeks().length-spent;
   document.getElementById('gStars').textContent=stars;
   const daysIn=Math.max(1,Math.round((parseISO(TODAY)-parseISO(PLAN_START))/864e5)+1);
-  const perDay=xp/daysIn, left=Math.max(0,B1_XP-xp);
+  const perDay=planXp/daysIn, left=Math.max(0,B1_XP-xp);
   document.getElementById('gEta').textContent = xp>=B1_XP ? 'B1 reached!' : perDay>0 ? `at this pace: B1 around ${shortDate(addDays(TODAY,Math.ceil(left/perDay)))} ${parseISO(addDays(TODAY,Math.ceil(left/perDay))).getFullYear()}` : 'log some English to see your B1 date';
 
   const weeks=closedWeeks().map(m=>weekScore(weekTotals(m)));
@@ -783,7 +854,7 @@ function renderGame(){
     ['🎙️','First recording','2+ minutes speaking', game.speaks.some(r=>r.sec>=120)],
     ['📓','10 journal entries','written in English', game.journal.length>=10],
     ['🗓️','3 monthly tests','hear your progress', Object.keys(game.tests).length>=3],
-    ['🎓','B1','reach 60,000 XP', xp>=B1_XP],
+    ['🎓','B1','reach 90,000 XP', xp>=B1_XP],
   ];
   document.getElementById('gAch').innerHTML=ACH.map(([i,n,sub,on])=>`<div class="${on?'on':''}">${i}<b>${n}</b><span>${sub}</span></div>`).join('');
   document.getElementById('gRewards').innerHTML = game.rewards.length ? game.rewards.map(r=>`<div class="rw ${r.claimed?'done':''}"><span>🎁 ${r.name.replace(/[<>&]/g,'')}</span><span class="cost">${r.cost} ⭐</span>${r.claimed?'<span class="muted">claimed</span>':`<button class="btn" ${stars<r.cost?'style="opacity:.4" title="Not enough stars yet"':''} onclick="claimReward('${r.cid}')">Claim</button>`}</div>`).join('') : '<div class="muted">No rewards yet — add something you really want below.</div>';
@@ -914,6 +985,123 @@ async function addWeight(){
   if(sb){ const r=await sb.from('fitness_log').insert({cid:c,kind:'weight',entry_date:d,num1:kg,num2:null,label:null}); setSync(r.error?'fa-triangle-exclamation':'fa-cloud',r.error?'Save failed — '+r.error.message:'Weight saved','var(--teal)'); }
 }
 
+// ===================== TIMER (Toggl-style start / stop) =====================
+// The running timer lives in fitness_log (kind 'timer_active'), so it keeps running if you close the tab or switch device.
+const TIMER_CID='timer-active-'+PERSON;
+const TIMER_ACTS={tread:{name:'Treadmill',color:'#5b8cff',icon:'fa-person-walking'},passive:{name:'Passive English',color:'#28d9b0',icon:'fa-headphones'},solo:{name:'Solo English',color:'#ffb43d',icon:'fa-book-open'}};
+let timerUi={act:'tread'};
+function elapsedTxt(ms){ const t=Math.max(0,Math.floor(ms/1000)); return Math.floor(t/3600)+':'+String(Math.floor(t%3600/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+function renderTimerClock(){ const c=document.getElementById('tClock'); if(c&&timer) c.textContent=elapsedTxt(Date.now()-timer.start); }
+function renderTimer(){
+  const el=document.getElementById('timerBar'); if(!el) return;
+  if(timer){
+    const a=TIMER_ACTS[timer.act]||TIMER_ACTS.tread;
+    el.className='timerbar on';
+    el.innerHTML=`<span class="dotlive"></span><b style="color:${a.color}"><i class="fa-solid ${a.icon}"></i> ${a.name}</b>${timer.desc?`<span class="muted">· ${esc(timer.desc)}${timer.tag?' · '+esc(timer.tag):''}</span>`:''}
+      <span class="muted">started ${new Date(timer.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>
+      <span class="clock" id="tClock" style="margin-left:auto">${elapsedTxt(Date.now()-timer.start)}</span>
+      <button class="btn stop" onclick="timerStop()"><i class="fa-solid fa-stop"></i> Stop</button>
+      <button class="btn" onclick="timerCancel()" title="Discard this timer">Discard</button>`;
+  }else{
+    el.className='timerbar';
+    el.innerHTML=`<i class="fa-solid fa-stopwatch" style="color:var(--text-2)"></i>
+      <select id="tAct" onchange="timerUi.act=this.value;renderTimer()">${Object.entries(TIMER_ACTS).map(([k,a])=>`<option value="${k}" ${timerUi.act===k?'selected':''}>${a.name}</option>`).join('')}</select>
+      ${timerUi.act==='passive'?`<input type="text" id="tDesc" placeholder="What are you watching / listening to?" style="flex:1;min-width:180px"><select id="tTag"><option value="">Type…</option><option>Series</option><option>Podcast</option><option>YouTube</option><option>Music</option><option>Audiobook</option><option>Other</option></select>`:'<span class="muted" style="flex:1">Press Start when you begin, Stop when you finish — the time goes in by itself.</span>'}
+      <button class="btn go" onclick="timerStart()"><i class="fa-solid fa-play"></i> Start</button>`;
+  }
+}
+async function timerStart(){
+  if(timer) return;
+  const act=document.getElementById('tAct').value;
+  const desc=act==='passive'?(document.getElementById('tDesc').value||'').trim():'', tag=act==='passive'?(document.getElementById('tTag').value||''):'';
+  timer={act,start:Date.now(),desc,tag}; renderTimer();
+  if(sb){ const r=await sb.from('fitness_log').upsert({cid:TIMER_CID,kind:'timer_active',entry_date:TODAY,num1:timer.start,num2:null,label:JSON.stringify({act,desc,tag})},{onConflict:'cid'}); if(r.error) setSync('fa-triangle-exclamation','Timer not synced — '+r.error.message,'var(--amber)'); }
+}
+async function timerCancel(){ if(!timer) return; timer=null; renderTimer(); if(sb) await sb.from('fitness_log').delete().eq('cid',TIMER_CID); }
+function minOfDay(d){ return d.getHours()*60+d.getMinutes(); }
+async function timerStop(){
+  if(!timer) return;
+  const t=timer, startD=new Date(t.start), endD=new Date();
+  let minutes=Math.round((endD-startD)/60000);
+  timer=null; renderTimer();
+  if(sb) await sb.from('fitness_log').delete().eq('cid',TIMER_CID);
+  if(minutes<1){ setSync('fa-circle-info','Timer under 1 minute — nothing saved','var(--text-2)'); return; }
+  minutes=Math.min(minutes,12*60); // safety: a forgotten timer never adds more than 12h
+  const date=localISO(startD), s=hm(minOfDay(startD)), e=hm(minOfDay(startD)+minutes);
+  try{
+    if(t.act==='passive'){ if(sb) await insertPassive(date,s,e,minutes,{desc:t.desc,tag:t.tag}); }
+    else{
+      if(t.act==='tread') await saveTread(date,(day(date).tread||0)+minutes); else await saveSolo(date,(day(date).solo||0)+minutes);
+      (sessions[date]=sessions[date]||[]).push({a:t.act,s,e,min:minutes});
+      if(sb) await sb.from('fitness_log').insert({cid:'sess-'+uid(),kind:'session',entry_date:date,num1:minutes,num2:null,label:JSON.stringify({a:t.act,s,e})});
+    }
+    setSync('fa-cloud',`${TIMER_ACTS[t.act].name}: +${hhmm(minutes)} saved`,'var(--teal)');
+  }catch(err){ setSync('fa-triangle-exclamation','Save failed — '+(err.message||err),'var(--amber)'); }
+  await loadAll();
+}
+
+// ===================== PLAN VS DONE (Toggl calendar view) =====================
+const CAL_START=5, CAL_END=23, CAL_PX=28;
+// The routine from the calendar plan (0 = Monday).
+const PLAN_BLOCKS={
+  0:[['treino','Gym','05:15','06:00'],['tread','Treadmill','06:00','08:00'],['preply','Preply','08:00','08:50'],['passive','Passive','12:00','13:20'],['solo','Solo','19:00','19:30']],
+  1:[['boxe','Boxing','06:00','07:00'],['preply','Preply','08:00','08:50'],['passive','Passive','12:00','14:00'],['passive','Passive · dinner','18:00','19:00'],['solo','Solo','19:00','19:30']],
+  2:[['treino','Gym','05:15','06:00'],['tread','Treadmill','06:00','08:00'],['preply','Preply','08:00','08:50'],['passive','Passive','12:00','13:20'],['solo','Solo','19:00','19:30']],
+  3:[['boxe','Boxing','06:00','07:00'],['preply','Preply','08:00','08:50'],['passive','Passive','12:00','14:00'],['passive','Passive · dinner','18:00','19:00'],['solo','Solo','19:00','19:30']],
+  4:[['treino','Gym','05:15','06:00'],['tread','Treadmill','06:00','08:00'],['preply','Preply','08:00','08:50'],['passive','Passive','12:00','13:20'],['solo','Solo','19:00','19:30']],
+  5:[['tread','Treadmill','08:00','10:00'],['solo','Solo','12:15','12:45']],
+  6:[['tread','Treadmill','08:00','10:00'],['solo','Solo','12:15','12:45']],
+};
+const DONE_COLORS={tread:'#5b8cff',passive:'#28d9b0',solo:'#ffb43d'};
+function yOf(hmStr){ const m=hmToMin(hmStr); return Math.max(0,Math.min((CAL_END-CAL_START)*60,m-CAL_START*60))*CAL_PX/60; }
+function blockStyle(s,e){ const top=yOf(s), h=Math.max(12,yOf(e)-top); return `top:${top}px;height:${h}px`; }
+function renderCal(){
+  const el=document.getElementById('cal'); if(!el) return;
+  const mon=addDays(CUR_MON,7*weekOffset), days=weekDays(mon), names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  document.getElementById('calLbl').textContent=`${shortDate(mon)} – ${shortDate(days[6])}`;
+  let hcol='<div class="hcol"><div class="dh">&nbsp;</div><div class="untimed"></div>';
+  for(let h=CAL_START;h<CAL_END;h++) hcol+=`<div>${String(h).padStart(2,'0')}:00</div>`;
+  hcol+='</div>';
+  const cols=days.map((d,i)=>{
+    const x=data[d]||{}, past=d<TODAY, isToday=d===TODAY;
+    const sess=sessions[d]||[], prow=passiveRows[d]||[];
+    // planned blocks
+    const plan=(PLAN_BLOCKS[i]||[]).map(([k,label,s,e])=>{
+      let ok=false;
+      if(k==='treino'||k==='boxe'||k==='preply') ok=!!x[k];
+      else if(k==='tread') ok=(x.tread||0)>=60;
+      else if(k==='solo') ok=(x.solo||0)>=30;
+      else if(k==='passive') ok=prow.some(r=>{ const a=hmToMin(r.start_time), b=hmToMin(r.end_time); return a!=null&&b!=null&&a<hmToMin(e)&&b>hmToMin(s); });
+      const cls= ok?'ok' : (past?'miss':'');
+      return `<div class="blk plan ${cls}" style="${blockStyle(s,e)}" title="${label} ${s}–${e}">${ok?'✓ ':''}${label}<br><span style="opacity:.7">${s}</span></div>`;
+    }).join('');
+    // done blocks with real times
+    const done=[
+      ...prow.filter(r=>r.start_time&&r.end_time).map(r=>{ const m=passiveMeta[r.id]||{}; return `<div class="blk done" style="${blockStyle(r.start_time,r.end_time)};background:${DONE_COLORS.passive}" title="Passive ${r.start_time}–${r.end_time}${m.desc?' · '+esc(m.desc):''}">🎧 ${m.desc?esc(m.desc):hhmm(r.minutes)}</div>`; }),
+      ...sess.map(b=>`<div class="blk done" style="${blockStyle(b.s,b.e)};background:${DONE_COLORS[b.a]||'#888'}" title="${b.a} ${b.s}–${b.e}">${b.a==='tread'?'🚶':'📖'} ${hhmm(b.min)}</div>`),
+    ].join('');
+    // minutes without a time (added with +30m)
+    const timedT=sess.filter(b=>b.a==='tread').reduce((a,b)=>a+b.min,0), timedS=sess.filter(b=>b.a==='solo').reduce((a,b)=>a+b.min,0);
+    const untimed=[];
+    if((x.tread||0)-timedT>0) untimed.push(`<span style="background:${DONE_COLORS.tread}">🚶 ${hhmm(x.tread-timedT)}</span>`);
+    if((x.solo||0)-timedS>0) untimed.push(`<span style="background:${DONE_COLORS.solo}">📖 ${hhmm(x.solo-timedS)}</span>`);
+    return `<div><div class="dh ${isToday?'today':''}">${names[i]} ${parseISO(d).getDate()}</div><div class="untimed">${untimed.join('')}</div><div class="dcol ${isToday?'today':''}">${plan}${done}</div></div>`;
+  }).join('');
+  el.innerHTML=hcol+cols;
+}
+
+// ===================== PASSIVE: what / which type (report) =====================
+function renderPassiveReport(days){
+  const log={}, tags={}; let tot=0;
+  days.forEach(d=>(passiveRows[d]||[]).forEach(r=>{ const m=passiveMeta[r.id]||{}, min=+r.minutes||0; tot+=min;
+    const k=(m.desc||'').trim()||'(no description)'; log[k]=(log[k]||0)+min;
+    const t=m.tag||'Untagged'; tags[t]=(tags[t]||0)+min; }));
+  const L=Object.entries(log).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  document.getElementById('rPlog').innerHTML = L.length ? L.map(([k,v])=>`<div><span>${esc(k)}</span><em>${hhmm(v)}</em></div>`).join('') : '<div class="muted">No passive English in this period.</div>';
+  const T=Object.entries(tags).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('rPtags').innerHTML = T.length ? T.map(([k,v])=>`<div class="ptag"><span style="width:90px">${esc(k)}</span><div class="b"><div style="width:${tot?v/tot*100:0}%"></div></div><em style="font-style:normal;color:var(--text-2);font-family:'JetBrains Mono',monospace;width:52px;text-align:right">${hhmm(v)}</em></div>`).join('') : '<div class="muted">Add a type when you log passive English to see this.</div>';
+}
+
 // ===================== REPORT (Toggl-style, week / month) =====================
 const CATS=[
   {id:'tread',  name:'Treadmill',      color:'#5b8cff', min:x=>x.tread||0,        n:x=>(x.tread||0)>0},
@@ -950,6 +1138,7 @@ function renderReport(){
   document.getElementById('rDays').textContent=`${active} / ${days.length}`;
   document.getElementById('rTop').textContent= total? sorted[0].name : '–';
   document.getElementById('rDonutTot').textContent=hhmm(total);
+  renderPassiveReport(days);
   const pct=id=> total? Math.round(tot[id]/total*1000)/10 : 0;
   document.getElementById('rLeg').innerHTML=sorted.filter(c=>tot[c.id]>0).map(c=>`<div><i style="background:${c.color}"></i>${c.name}<em>${pct(c.id)}%</em></div>`).join('') || '<div class="muted">Nothing logged yet.</div>';
   document.getElementById('rTable').innerHTML=`<tr><th>Activity</th><th>Duration</th><th>Duration %</th><th style="width:30%"></th></tr>`+
@@ -969,6 +1158,7 @@ function renderReport(){
 document.getElementById('ciDate').value=TODAY;
 renderAll();
 loadAll();
+setInterval(()=>{ if(timer) renderTimerClock(); },1000);
 </script>
 </body>
 </html>
