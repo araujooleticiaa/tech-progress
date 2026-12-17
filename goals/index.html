@@ -162,6 +162,26 @@ input:focus{outline:none;border-color:var(--accent)}
 .rw.done{opacity:.45;text-decoration:line-through}
 .gtitle{font-size:13px;font-weight:700;margin:1.2rem 0 .6rem;color:var(--text-2)}
 input[type=text]{background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;padding:.5rem .7rem;border-radius:10px}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.recbox .prompt{font-size:14px;font-weight:600;margin:.3rem 0 .8rem;line-height:1.45}
+.recbox .timer{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:800;margin-bottom:.7rem}
+.recbox .timer.live{color:var(--red)}
+.recbox audio{width:100%;margin:.6rem 0}
+.modechip{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(91,140,255,.14);color:var(--accent)}
+.modechip.debt{background:rgba(255,91,110,.14);color:var(--red)} .modechip.test{background:rgba(255,180,61,.14);color:var(--amber)}
+textarea{width:100%;min-height:130px;background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:14px;line-height:1.55;padding:.75rem .85rem;border-radius:10px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent)}
+.jlist{margin-top:.8rem;font-size:13px}
+.jlist div{padding:.55rem 0;border-top:1px solid var(--border);color:var(--text-2)}
+.jlist b{color:var(--text);font-weight:600;margin-right:6px}
+.tests{display:flex;gap:10px;flex-wrap:wrap;margin-top:.8rem}
+.tests div{background:var(--bg-2);border:1px solid var(--border);border-radius:10px;padding:.55rem .8rem;font-size:12.5px}
+.tests select{background:var(--bg-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:2px 4px;font-family:inherit}
+.review{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:1rem}
+.review textarea{min-height:80px}
+.review label{font-size:12px;font-weight:700;color:var(--text-2);display:block;margin-bottom:5px}
+.charts .wide{grid-column:1/-1}
+@media(max-width:900px){.sw,.review{grid-template-columns:1fr}}
 @media(max-width:900px){.gstats{grid-template-columns:repeat(2,1fr)}.alert{flex-wrap:wrap}.alert .acts{margin-left:0}}
 @media(max-width:900px){.rstats{grid-template-columns:repeat(2,1fr)}.rgrid{grid-template-columns:1fr}}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.checkin,.charts{grid-template-columns:1fr}.goal{grid-template-columns:120px 1fr 90px;}.goal .pill{display:none}}
@@ -279,6 +299,30 @@ input[type=text]{background:var(--bg-2);border:1px solid var(--border);color:var
     </div>
   </div>
 
+  <div class="panel" id="swPanel">
+    <div class="ph"><h2><i class="fa-solid fa-microphone"></i> Speak &amp; write</h2><span class="muted">recordings of 2 min+ count for the Speaking goal</span></div>
+    <div class="sw">
+      <div class="tm recbox" id="recBox">
+        <div><span class="modechip" id="recMode">practice</span></div>
+        <div class="prompt" id="recPrompt">–</div>
+        <div class="timer" id="recTimer">0:00</div>
+        <div class="row" id="recBtns"></div>
+        <audio id="recAudio" controls style="display:none"></audio>
+        <div class="muted" id="recMsg">Saved recordings are downloaded to this device so you can listen back later.</div>
+      </div>
+      <div class="tm" id="jBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem"><span class="muted"><i class="fa-solid fa-pen"></i> English journal · no translator</span><span class="modechip" id="jMode">journal</span></div>
+        <textarea id="jText" placeholder="Write about your day in English…" oninput="jCount()"></textarea>
+        <div class="row" style="margin-top:.6rem;justify-content:space-between"><span class="muted" id="jWords">0 words</span><button class="btn" onclick="saveJournal()"><i class="fa-solid fa-floppy-disk"></i> Save</button></div>
+        <div class="muted" id="jMsg" style="margin-top:.4rem"></div>
+        <div class="jlist" id="jList"></div>
+      </div>
+    </div>
+    <div class="gtitle">Monthly speaking test · same question every month, so you can hear yourself improve</div>
+    <div class="muted" style="margin-bottom:.4rem">Question: <b style="color:var(--text)">"Tell me about your routine, what you did last weekend and your plans for next month."</b> Talk for 3 minutes. Rate yourself, and ask your Preply teacher for a 1–5 score.</div>
+    <div class="tests" id="tests"></div>
+  </div>
+
   <div class="panel">
     <div class="ph">
       <h2><i class="fa-solid fa-flag-checkered"></i> This week's goals</h2>
@@ -289,7 +333,12 @@ input[type=text]{background:var(--bg-2);border:1px solid var(--border);color:var
       </div>
     </div>
     <div id="goals"></div>
-    <div class="muted" style="margin-top:.6rem">One square = one hour (solo English: 30 min) / one session. Teal squares are extra work above the goal (stretch: treadmill 20h, passive 34h).</div>
+    <div class="review">
+      <div><label>✅ What worked this week</label><textarea id="rvGood" placeholder="e.g. treadmill at 6am worked every day"></textarea></div>
+      <div><label>🔧 What to adjust</label><textarea id="rvAdjust" placeholder="e.g. solo English at 7pm failed 3 times — move it"></textarea></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:.6rem"><button class="btn" onclick="saveReview()"><i class="fa-solid fa-floppy-disk"></i> Save review</button></div>
+    <div class="muted" style="margin-top:.6rem">Score = 60% English (Preply, solo, passive, speaking) + 40% body (treadmill, gym, boxing). One square = one hour (solo English: 30 min) / one session. Teal squares are extra work above the goal (stretch: treadmill 20h, passive 34h).</div>
   </div>
 
   <div class="panel">
@@ -331,6 +380,10 @@ input[type=text]{background:var(--bg-2);border:1px solid var(--border);color:var
       <div class="heat" id="heat"></div>
       <div class="legend">less <i style="background:var(--bg-2);border:1px solid var(--border)"></i><i style="background:rgba(62,224,138,.25)"></i><i style="background:rgba(62,224,138,.5)"></i><i style="background:rgba(62,224,138,.78)"></i><i style="background:var(--green)"></i> more</div>
     </div>
+    <div class="panel wide"><div class="ph"><h2><i class="fa-solid fa-weight-scale"></i> Weight</h2><span class="muted" id="wInfo">–</span></div>
+      <div class="cbox"><canvas id="chWeight"></canvas></div>
+      <div class="row" style="display:flex;gap:8px;margin-top:.8rem;align-items:center;flex-wrap:wrap"><input type="date" id="wDate"><input type="number" id="wKg" step="0.1" min="30" placeholder="kg" style="width:90px"><button class="btn" onclick="addWeight()"><i class="fa-solid fa-plus"></i> Log weight</button><span class="muted">shared with Challenge</span></div>
+    </div>
   </div>
 </div>
 <a class="hub" href="../index.html"><i class="fa-solid fa-house"></i> Hub</a>
@@ -348,12 +401,13 @@ checkLock();
 // ===================== GOALS (fixed weekly targets) =====================
 // Treadmill and passive English are counted in hours; the rest in sessions / days.
 const GOALS=[
-  {id:'tread',   name:'Treadmill',      icon:'fa-person-walking', color:'var(--accent)', goal:10, stretch:20, unit:'h', src:'check-in'},
-  {id:'treino',  name:'Gym',            icon:'fa-dumbbell',       color:'var(--pink)',   goal:3,  unit:'x', src:'shared with Challenge'},
-  {id:'boxe',    name:'Boxing',         icon:'fa-hand-fist',      color:'var(--red)',    goal:2,  unit:'x', src:'check-in'},
-  {id:'preply',  name:'Preply class',   icon:'fa-chalkboard-user',color:'var(--accent-2)',goal:5, unit:'x', src:'check-in'},
-  {id:'solo',    name:'Solo English',   icon:'fa-book-open',      color:'var(--amber)',  goal:3.5, unit:'h', sqMin:30, src:'7 × 30 min · check-in'},
-  {id:'passive', name:'Passive English',icon:'fa-headphones',     color:'var(--teal)',   goal:20, stretch:34, unit:'h', src:'check-in · Tech'},
+  {id:'tread',   area:'body', name:'Treadmill',      icon:'fa-person-walking', color:'var(--accent)', goal:10, stretch:20, unit:'h', src:'check-in'},
+  {id:'treino',  area:'body', name:'Gym',            icon:'fa-dumbbell',       color:'var(--pink)',   goal:3,  unit:'x', src:'shared with Challenge'},
+  {id:'boxe',    area:'body', name:'Boxing',         icon:'fa-hand-fist',      color:'var(--red)',    goal:2,  unit:'x', src:'check-in'},
+  {id:'preply',  area:'en',   name:'Preply class',   icon:'fa-chalkboard-user',color:'var(--accent-2)',goal:5, unit:'x', src:'check-in'},
+  {id:'solo',    area:'en',   name:'Solo English',   icon:'fa-book-open',      color:'var(--amber)',  goal:3.5, unit:'h', sqMin:30, src:'7 × 30 min · check-in'},
+  {id:'passive', area:'en',   name:'Passive English',icon:'fa-headphones',     color:'var(--teal)',   goal:20, stretch:34, unit:'h', src:'check-in · Tech'},
+  {id:'speak',   area:'en',   name:'Speaking',       icon:'fa-microphone',     color:'#ff8fb8',       goal:3,  unit:'x', src:'2-min recordings'},
 ];
 const TOGGLES=[
   {id:'treino', name:'Gym',          sub:'synced with Challenge'},
@@ -399,7 +453,7 @@ const CHART_WEEKS=12, HEAT_WEEKS=16;
 let data={};
 let weekOffset=0;
 let passiveRows={}; // date -> time_entries rows (Passive study)
-function day(d){ return data[d]||(data[d]={tread:0,passive:0,solo:0}); }
+function day(d){ return data[d]||(data[d]={tread:0,passive:0,solo:0,speak:0,speakSec:0}); }
 
 async function loadAll(){
   if(!sb){ setSync('fa-cloud-slash','Cloud off — nothing to show','var(--amber)'); renderAll(); return; }
@@ -410,7 +464,7 @@ async function loadAll(){
       sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
-      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward']),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight']),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     const soloSet=new Set();
@@ -420,11 +474,16 @@ async function loadAll(){
       if(r.person===PERSON_G && ['boxe','preply'].includes(r.habit_id)) day(r.log_date)[r.habit_id]=true;
       if(r.person===PERSON_G && r.habit_id==='solo' && !soloSet.has(r.log_date)) day(r.log_date).solo=30;
     });
-    game={pays:[],cardsDone:new Set(),rewards:[]};
+    game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[]};
     if(!gm.error) (gm.data||[]).forEach(r=>{
       if(r.kind==='debt_pay') game.pays.push({date:r.entry_date,min:+r.num1||0,label:r.label});
       else if(r.kind==='card_done') game.cardsDone.add(r.entry_date);
       else if(r.kind==='reward') game.rewards.push({cid:r.cid,name:r.label||'Reward',cost:+r.num2||1,claimed:(+r.num1||0)>0});
+      else if(r.kind==='speak'){ game.speaks.push({date:r.entry_date,sec:+r.num1||0}); if(r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.speakSec+=(+r.num1||0); if((+r.num1||0)>=120) x.speak++; } }
+      else if(r.kind==='journal') game.journal.push({cid:r.cid,date:r.entry_date,words:+r.num1||0,text:r.label||''});
+      else if(r.kind==='speak_test') game.tests[r.cid.replace('test-','')]={cid:r.cid,date:r.entry_date,self:r.num1,teacher:r.num2};
+      else if(r.kind==='review'){ try{ game.reviews[r.entry_date]=JSON.parse(r.label||'{}'); }catch(e){} }
+      else if(r.kind==='weight') game.weights.push({cid:r.cid,date:r.entry_date,kg:+r.num1||0});
     });
     passiveRows={}; (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); (passiveRows[r.entry_date]=passiveRows[r.entry_date]||[]).push(r); });
     setSync('fa-cloud','Synced · '+new Date().toLocaleTimeString(),'var(--teal)');
@@ -511,17 +570,18 @@ function shiftWeek(n){ weekOffset=Math.max(-CUR_IDX,weekOffset+n); renderWeek();
 
 // ===================== SCORING =====================
 function weekTotals(mon){
-  const t={tread:0,passive:0,treino:0,boxe:0,preply:0,solo:0};
+  const t={tread:0,passive:0,treino:0,boxe:0,preply:0,solo:0,speak:0};
   weekDays(mon).forEach(d=>{ const x=data[d]; if(!x) return;
-    t.tread+=x.tread||0; t.passive+=x.passive||0; t.solo+=x.solo||0;
+    t.tread+=x.tread||0; t.passive+=x.passive||0; t.solo+=x.solo||0; t.speak+=x.speak||0;
     ['treino','boxe','preply'].forEach(k=>{ if(x[k]) t[k]++; });
   });
   return t;
 }
 function goalValue(g,t){ return g.unit==='h' ? t[g.id]/60 : t[g.id]; }
-function weekScore(t){ return GOALS.reduce((s,g)=>s+Math.min(1,goalValue(g,t)/g.goal),0)/GOALS.length; }
+// English is the priority: 60% of the score is English, 40% is body.
+function weekScore(t){ const part=a=>{const gs=GOALS.filter(g=>g.area===a); return gs.reduce((s,g)=>s+Math.min(1,goalValue(g,t)/g.goal),0)/gs.length;}; return 0.6*part('en')+0.4*part('body'); }
 function statusOf(p){ return p>=0.9?['g','life is good']:p>=0.7?['y','adjust']:['r','replan']; }
-function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+((x.solo||0)>0); }
+function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+((x.solo||0)>0)+((x.speak||0)>0); }
 // Streak with shields: a day with 1h+ of solo English earns a 🛡️; a missed day uses one up instead of breaking the streak.
 function streakInfo(){
   let n=0, bank=0;
@@ -534,7 +594,7 @@ function streakInfo(){
 function streak(){ return streakInfo().n; }
 
 // ===================== RENDER =====================
-function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); document.getElementById('streakNum').textContent=streak(); }
+function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); renderSpeak(); renderWeight(); document.getElementById('streakNum').textContent=streak(); }
 
 function renderStats(){
   const t=weekTotals(CUR_MON), p=weekScore(t);
@@ -585,9 +645,13 @@ function renderWeek(){
     ['Preply',    d=>cell(d,(data[d]||{}).preply?'✓':'·',(data[d]||{}).preply)],
     ['Solo',      d=>{const m=(data[d]||{}).solo||0; return cell(d, m?(m%60? (m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+'m') : m/60+'h'):'·', m>0);}],
     ['Passive',   d=>{const m=(data[d]||{}).passive||0; return cell(d, m?fmtH(m)+'h':'·', m>0);}],
+    ['Speaking',  d=>{const n=(data[d]||{}).speak||0; return cell(d, n?('🎙'+(n>1?'×'+n:'')):'·', n>0);}],
   ];
   document.getElementById('daysTbl').innerHTML=`<tr><th></th>${days.map((d,i)=>`<th>${names[i]}<br>${parseISO(d).getDate()}</th>`).join('')}</tr>`+
     rows.map(([n,f])=>`<tr><td>${n}</td>${days.map(f).join('')}</tr>`).join('');
+  const rv=game.reviews[mon]||{}, a=document.activeElement;
+  if(a!==document.getElementById('rvGood')) document.getElementById('rvGood').value=rv.good||'';
+  if(a!==document.getElementById('rvAdjust')) document.getElementById('rvAdjust').value=rv.adjust||'';
 }
 
 let charts={};
@@ -624,13 +688,13 @@ function renderHeat(){
 //   kind='debt_pay'  one row per boring task done, num1 = minutes paid, label = task
 //   kind='card_done' cid=card-<monday>, entry_date = monday of the week the card is for
 //   kind='reward'    cid=reward-<id>, label = name, num2 = cost in ⭐, num1 = 1 when claimed
-let game={pays:[],cardsDone:new Set(),rewards:[]};
+let game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[]};
 const DAILY_SOLO=30, PAY_MIN=15;
 const GAME_START='2026-12-17'; // debt and penalty cards count from here (rules started on 16 Dec)
 const PAY_TASKS=[
-  {id:'audio',   icon:'🎙️', name:'Recorded 2 min talking in English'},
-  {id:'write',   icon:'✍️', name:'Wrote a paragraph, no translator'},
-  {id:'shadow',  icon:'🔁', name:'Shadowed a clip until it matched'},
+  {id:'audio',   icon:'🎙️', name:'Record 2 min talking'},
+  {id:'write',   icon:'✍️', name:'Write 60+ words'},
+  {id:'shadow',  icon:'🔁', name:'I did shadowing'},
 ];
 const DECK=[
   {icon:'🎤', text:'Record a 3-minute video in English and send it to someone (or your Preply teacher).'},
@@ -644,16 +708,21 @@ const DECK=[
 async function gameWrite(row){ if(!sb) return; const r=await sb.from('fitness_log').upsert(row,{onConflict:'cid'}); if(r.error){ setSync('fa-triangle-exclamation','Save failed — '+r.error.message,'var(--amber)'); return false; } return true; }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
 
+// Debt: missed solo minutes. New debt grows 50% ONCE, on the Sunday that closes its week; old debt never grows again.
+// The total is capped at 3h so a bad stretch never becomes impossible to pay.
+const DEBT_CAP=180;
 function debtNow(){
   const pays=game.pays.slice().sort((a,b)=>a.date.localeCompare(b.date));
-  let debt=0, i=0;
+  let old=0, fresh=0, i=0;
+  const pay=m=>{ const a=Math.min(old,m); old-=a; m-=a; fresh=Math.max(0,fresh-m); };
+  const cap=()=>{ if(old>DEBT_CAP) old=DEBT_CAP; if(old+fresh>DEBT_CAP) fresh=DEBT_CAP-old; };
   for(let d=GAME_START; d<TODAY; d=addDays(d,1)){
-    while(i<pays.length && pays[i].date<=d){ debt=Math.max(0,debt-pays[i].min); i++; }
-    debt+=Math.max(0,DAILY_SOLO-((data[d]||{}).solo||0));
-    if(parseISO(d).getDay()===0 && debt>0) debt=Math.ceil(debt*1.5); // Sunday: unpaid debt grows 50%
+    while(i<pays.length && pays[i].date<=d){ pay(pays[i].min); i++; }
+    fresh+=Math.max(0,DAILY_SOLO-((data[d]||{}).solo||0)); cap();
+    if(parseISO(d).getDay()===0){ old+=Math.ceil(fresh*1.5); fresh=0; cap(); }
   }
-  while(i<pays.length){ debt=Math.max(0,debt-pays[i].min); i++; }
-  return debt;
+  while(i<pays.length){ pay(pays[i].min); i++; }
+  return old+fresh;
 }
 async function payDebt(task){
   const row={cid:'debt-'+uid(),kind:'debt_pay',entry_date:TODAY,num1:PAY_MIN,num2:null,label:task};
@@ -668,7 +737,7 @@ async function cardDone(mon){ game.cardsDone.add(mon); renderGame(); await gameW
 const XP_PER_LEVEL=5000, MAX_LEVEL=12, B1_XP=XP_PER_LEVEL*MAX_LEVEL;
 function xpTotals(){
   let act=0, pas=0, preply=0;
-  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.preply?50:0); pas+=x.passive||0; if(x.preply) preply++; }
+  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.preply?50:0)+(x.speakSec||0)/60; pas+=x.passive||0; if(x.preply) preply++; }
   return {xp:Math.round(act*3+pas), act, pas, preply};
 }
 function cefr(xp){ return xp>=B1_XP?'B1':xp>=B1_XP*2/3?'B1−':xp>=B1_XP/3?'A2+':'A2'; }
@@ -679,8 +748,8 @@ function renderGame(){
   if(!document.getElementById('gamePanel')) return;
   const debt=debtNow(), cards=pendingCards();
   let al='';
-  if(debt>0) al+=`<div class="alert debt"><div class="ai">💀</div><div><h3>English debt: ${hhmm(debt)}</h3><p>Missed solo English becomes debt. It grows 50% every Sunday and only boring tasks pay it (−${PAY_MIN} min each). Extra study does not pay it.</p></div>
-    <div class="acts">${PAY_TASKS.map(t=>`<button class="btn" onclick="payDebt('${t.id}')">${t.icon} ${t.name}</button>`).join('')}</div></div>`;
+  if(debt>0) al+=`<div class="alert debt"><div class="ai">💀</div><div><h3>English debt: ${hhmm(debt)}</h3><p>Missed solo English becomes debt. Unpaid debt grows 50% once, on Sunday (max 3h). Only these pay it, −${PAY_MIN} min each — extra study doesn't.</p></div>
+    <div class="acts">${PAY_TASKS.map(t=>`<button class="btn" onclick="debtAction('${t.id}')">${t.icon} ${t.name}</button>`).join('')}</div></div>`;
   cards.forEach(m=>{ const c=cardFor(m); al+=`<div class="alert card"><div class="ai">${c.icon}</div><div><h3>Penalty card · week ${PLAN_MONS.indexOf(m)+1} closed below 70%</h3><p>${c.text}</p></div><div class="acts"><button class="btn" onclick="cardDone('${m}')"><i class="fa-solid fa-check"></i> Done</button></div></div>`; });
   document.getElementById('alerts').innerHTML=al;
 
@@ -711,6 +780,9 @@ function renderGame(){
     ['👩‍🏫','20 Preply classes','classes logged', preply>=20],
     ['🧾','Debt free','paid off a debt', everDebt && debt===0],
     ['🛡️','Shield maker','1h+ solo in a day', bestRun(x=>(x.solo||0)>=60)>=1],
+    ['🎙️','First recording','2+ minutes speaking', game.speaks.some(r=>r.sec>=120)],
+    ['📓','10 journal entries','written in English', game.journal.length>=10],
+    ['🗓️','3 monthly tests','hear your progress', Object.keys(game.tests).length>=3],
     ['🎓','B1','reach 60,000 XP', xp>=B1_XP],
   ];
   document.getElementById('gAch').innerHTML=ACH.map(([i,n,sub,on])=>`<div class="${on?'on':''}">${i}<b>${n}</b><span>${sub}</span></div>`).join('');
@@ -731,6 +803,112 @@ async function claimReward(cid){
   await gameWrite({cid:r.cid,kind:'reward',entry_date:TODAY,num1:1,num2:r.cost,label:r.name});
 }
 
+// ===================== SPEAK & WRITE · REVIEW · WEIGHT =====================
+// fitness_log kinds: 'speak' (num1 = seconds), 'journal' (label = text, num1 = words),
+// 'speak_test' (cid test-YYYY-MM, num1 self score, num2 teacher score), 'review' (cid review-<monday>, label JSON),
+// 'weight' (same rows Challenge uses, num1 = kg).
+function esc(t){ return String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const PROMPTS=['Describe your morning routine in detail.','What did you do yesterday? Tell it like a story.','Talk about a problem you solved at work recently.','Explain your favourite series to someone who never watched it.','What are your goals for the next 3 months and why?','Describe your city to a tourist.','Talk about a person who inspires you.','What would you do with a free week?','Explain what you do at work to a 10-year-old.','Tell me about your last trip.'];
+const TEST_Q='Tell me about your routine, what you did last weekend and your plans for next month.';
+let rec={mode:'practice',mr:null,stream:null,chunks:[],start:0,timer:null,blob:null,secs:0,prompt:PROMPTS[new Date().getDate()%PROMPTS.length]};
+let jDebt=false;
+function setRecMode(m){ rec.mode=m; rec.prompt = m==='test'?TEST_Q : PROMPTS[(new Date().getDate()+Math.floor(Math.random()*5))%PROMPTS.length]; renderSpeak(); document.getElementById('swPanel').scrollIntoView({behavior:'smooth',block:'start'}); }
+function debtAction(id){
+  if(id==='audio'){ setRecMode('debt'); }
+  else if(id==='write'){ jDebt=true; renderSpeak(); document.getElementById('swPanel').scrollIntoView({behavior:'smooth',block:'start'}); document.getElementById('jText').focus(); }
+  else payDebt(id);
+}
+function fmtSec(s){ s=Math.round(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+async function recStart(){
+  try{
+    rec.stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    rec.chunks=[]; rec.blob=null; rec.mr=new MediaRecorder(rec.stream);
+    rec.mr.ondataavailable=e=>{ if(e.data.size) rec.chunks.push(e.data); };
+    rec.mr.onstop=()=>{ rec.blob=new Blob(rec.chunks,{type:rec.mr.mimeType||'audio/webm'}); rec.stream.getTracks().forEach(t=>t.stop()); const a=document.getElementById('recAudio'); a.src=URL.createObjectURL(rec.blob); a.style.display='block'; renderSpeak(); };
+    rec.mr.start(); rec.start=Date.now(); rec.secs=0;
+    rec.timer=setInterval(()=>{ rec.secs=(Date.now()-rec.start)/1000; const t=document.getElementById('recTimer'); t.textContent=fmtSec(rec.secs); },500);
+    document.getElementById('recAudio').style.display='none'; renderSpeak();
+  }catch(e){ document.getElementById('recMsg').textContent='Microphone not available: '+(e.message||e); }
+}
+function recStop(){ if(rec.mr&&rec.mr.state==='recording'){ clearInterval(rec.timer); rec.secs=(Date.now()-rec.start)/1000; rec.mr.stop(); } }
+function recDiscard(){ rec.blob=null; rec.secs=0; document.getElementById('recAudio').style.display='none'; renderSpeak(); }
+async function recSave(){
+  if(!rec.blob) return;
+  const secs=Math.round(rec.secs), msg=document.getElementById('recMsg');
+  if(rec.mode==='debt' && secs<120){ msg.textContent='To pay debt the recording must be at least 2 minutes.'; return; }
+  const ext=(rec.blob.type.includes('ogg')?'ogg':rec.blob.type.includes('mp4')?'m4a':'webm');
+  const stamp=TODAY+'-'+new Date().toTimeString().slice(0,5).replace(':','');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(rec.blob); a.download=`english-${rec.mode==='test'?'monthly-test':'speaking'}-${stamp}.${ext}`; document.body.appendChild(a); a.click(); a.remove();
+  game.speaks.push({date:TODAY,sec:secs}); const x=day(TODAY); x.speakSec+=secs; if(secs>=120) x.speak++;
+  await gameWrite({cid:'speak-'+uid(),kind:'speak',entry_date:TODAY,num1:secs,num2:null,label:rec.mode+' · '+rec.prompt});
+  if(rec.mode==='debt') await payDebt('audio');
+  if(rec.mode==='test'){ const k=TODAY.slice(0,7); game.tests[k]={cid:'test-'+k,date:TODAY,self:null,teacher:null}; await gameWrite({cid:'test-'+k,kind:'speak_test',entry_date:TODAY,num1:null,num2:null,label:TEST_Q}); }
+  msg.textContent = secs>=120 ? 'Saved ✓ — counts for your Speaking goal. The audio file was downloaded.' : 'Saved ✓ — under 2 minutes, so it does not count for the Speaking goal.';
+  rec.blob=null; rec.mode='practice'; document.getElementById('recAudio').style.display='none'; renderAll();
+}
+async function rateTest(k,field,val){ const t=game.tests[k]; if(!t) return; t[field]=val===''?null:+val; await gameWrite({cid:t.cid,kind:'speak_test',entry_date:t.date,num1:t.self,num2:t.teacher,label:TEST_Q}); }
+function jCount(){ const n=(document.getElementById('jText').value.trim().match(/\S+/g)||[]).length; document.getElementById('jWords').textContent=n+' words'+(jDebt?` · ${Math.max(0,60-n)} to pay debt`:''); return n; }
+async function saveJournal(){
+  const ta=document.getElementById('jText'), text=ta.value.trim(), words=jCount(), msg=document.getElementById('jMsg');
+  if(!text) return;
+  if(jDebt && words<60){ msg.textContent='Write at least 60 words to pay debt.'; return; }
+  const e={cid:'journal-'+uid(),date:TODAY,words,text}; game.journal.push(e);
+  await gameWrite({cid:e.cid,kind:'journal',entry_date:TODAY,num1:words,num2:null,label:text});
+  if(jDebt) await payDebt('write');
+  jDebt=false; ta.value=''; msg.textContent='Saved ✓'; renderAll();
+}
+function renderSpeak(){
+  if(!document.getElementById('recBox')) return;
+  const live=rec.mr&&rec.mr.state==='recording';
+  const mc=document.getElementById('recMode'); mc.className='modechip '+(rec.mode==='practice'?'':rec.mode); mc.textContent= rec.mode==='debt'?'paying debt · 2 min':rec.mode==='test'?'monthly test · 3 min':'practice';
+  document.getElementById('recPrompt').textContent=rec.prompt;
+  const t=document.getElementById('recTimer'); t.classList.toggle('live',live); if(!live) t.textContent=fmtSec(rec.secs||0);
+  document.getElementById('recBtns').innerHTML = live
+    ? `<button class="btn" onclick="recStop()"><i class="fa-solid fa-stop" style="color:var(--red)"></i> Stop</button>`
+    : rec.blob ? `<button class="btn" onclick="recSave()"><i class="fa-solid fa-floppy-disk"></i> Save</button><button class="btn" onclick="recDiscard()">Discard</button>`
+    : `<button class="btn" onclick="recStart()"><i class="fa-solid fa-circle" style="color:var(--red)"></i> Record</button><button class="btn" onclick="setRecMode(rec.mode==='debt'?'debt':'practice')"><i class="fa-solid fa-shuffle"></i> New question</button>`+(rec.mode!=='practice'?`<button class="btn" onclick="setRecMode('practice')">Back to practice</button>`:'');
+  const jm=document.getElementById('jMode'); jm.className='modechip '+(jDebt?'debt':''); jm.textContent=jDebt?'paying debt · 60 words':'journal';
+  const js=game.journal.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  document.getElementById('jList').innerHTML=js.map(e=>`<div><b>${shortDate(e.date)}</b>${e.words} words · ${esc(e.text.slice(0,110))}${e.text.length>110?'…':''}</div>`).join('') || '<div>No entries yet.</div>';
+  const months=[]; for(let m=PLAN_START.slice(0,7); m<=TODAY.slice(0,7); ){ months.push(m); const [y,mm]=m.split('-').map(Number); m = mm===12 ? `${y+1}-01` : `${y}-${String(mm+1).padStart(2,'0')}`; }
+  const opt=(v)=>['','1','2','3','4','5'].map(o=>`<option value="${o}" ${String(v??'')===o?'selected':''}>${o||'–'}</option>`).join('');
+  document.getElementById('tests').innerHTML=months.map(k=>{ const t=game.tests[k], name=parseISO(k+'-01').toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+    return t ? `<div>✅ <b>${name}</b> · me <select onchange="rateTest('${k}','self',this.value)">${opt(t.self)}</select> · teacher <select onchange="rateTest('${k}','teacher',this.value)">${opt(t.teacher)}</select></div>`
+             : `<div>⏳ <b>${name}</b> · not done <button class="btn" style="padding:.25rem .6rem;margin-left:6px" onclick="setRecMode('test')">Record test</button></div>`; }).join('');
+}
+async function saveReview(){
+  const mon=addDays(CUR_MON,7*weekOffset), v={good:document.getElementById('rvGood').value.trim(),adjust:document.getElementById('rvAdjust').value.trim()};
+  game.reviews[mon]=v;
+  const ok=await gameWrite({cid:'review-'+mon,kind:'review',entry_date:mon,num1:null,num2:null,label:JSON.stringify(v)});
+  if(ok!==false) setSync('fa-cloud','Review saved · '+new Date().toLocaleTimeString(),'var(--teal)');
+}
+function renderWeight(){
+  if(!document.getElementById('chWeight')) return;
+  const wd=document.getElementById('wDate'); if(!wd.value) wd.value=TODAY;
+  const ws=game.weights.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const before=ws.filter(w=>w.date<=PLAN_START), after=ws.filter(w=>w.date>PLAN_START);
+  const startW = before.length ? before[before.length-1] : (after[0]||null);
+  const series = startW ? [startW, ...ws.filter(w=>w.date>startW.date)] : [];
+  const info=document.getElementById('wInfo');
+  if(!startW){ info.textContent='log your weight to start the curve · goal −20 kg'; }
+  else { const cur=series[series.length-1].kg, goal=Math.round((startW.kg-20)*10)/10, diff=Math.round((cur-startW.kg)*10)/10;
+    info.textContent=`start ${startW.kg} kg · now ${cur} kg · ${diff>0?'+':''}${diff} kg · goal ${goal} kg (${Math.max(0,Math.round((cur-goal)*10)/10)} to go)`; }
+  if(!window.Chart) return;
+  const goal=startW?Math.round((startW.kg-20)*10)/10:null;
+  if(charts.chWeight) charts.chWeight.destroy();
+  charts.chWeight=new Chart(document.getElementById('chWeight'),{type:'line',data:{labels:series.map(w=>shortDate(w.date)),datasets:[
+    {data:series.map(w=>w.kg),borderColor:'#ffb43d',backgroundColor:'rgba(255,180,61,.15)',fill:true,tension:.3,pointRadius:3},
+    ...(goal?[{data:series.map(()=>goal),borderColor:'#3ee08a',borderDash:[6,5],borderWidth:1.5,pointRadius:0,fill:false}]:[])]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(37,45,64,.7)'},ticks:{callback:v=>v+' kg'},suggestedMin:goal?goal-2:undefined}}}});
+}
+async function addWeight(){
+  const d=document.getElementById('wDate').value||TODAY, kg=parseFloat(document.getElementById('wKg').value);
+  if(isNaN(kg)||kg<30||kg>300) return;
+  const c=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  game.weights.push({cid:c,date:d,kg}); document.getElementById('wKg').value=''; renderWeight();
+  if(sb){ const r=await sb.from('fitness_log').insert({cid:c,kind:'weight',entry_date:d,num1:kg,num2:null,label:null}); setSync(r.error?'fa-triangle-exclamation':'fa-cloud',r.error?'Save failed — '+r.error.message:'Weight saved','var(--teal)'); }
+}
+
 // ===================== REPORT (Toggl-style, week / month) =====================
 const CATS=[
   {id:'tread',  name:'Treadmill',      color:'#5b8cff', min:x=>x.tread||0,        n:x=>(x.tread||0)>0},
@@ -739,6 +917,7 @@ const CATS=[
   {id:'preply', name:'Preply class',   color:'#7c5bff', min:x=>x.preply?50:0,     n:x=>!!x.preply},
   {id:'treino', name:'Gym',            color:'#ff5b9c', min:x=>x.treino?45:0,     n:x=>!!x.treino},
   {id:'boxe',   name:'Boxing',         color:'#ff7a45', min:x=>x.boxe?60:0,       n:x=>!!x.boxe},
+  {id:'speak',  name:'Speaking',       color:'#ff8fb8', min:x=>(x.speakSec||0)/60, n:x=>(x.speakSec||0)>0},
 ];
 let repMode='week', repOffset=0;
 function setRepMode(m){ repMode=m; repOffset=0; document.getElementById('repW').classList.toggle('on',m==='week'); document.getElementById('repM').classList.toggle('on',m==='month'); renderReport(); }
