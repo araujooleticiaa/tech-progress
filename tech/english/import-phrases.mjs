@@ -4,7 +4,11 @@
 // Requires Node 18+ (uses global fetch).
 
 const SB_URL = 'https://ysnwsrndphmgdtynwxtu.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlzbndzcm5kcGhtZ2R0eW53eHR1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5MTIxODEsImV4cCI6MjEwMDQ4ODE4MX0.HzO38CqXLw0JIa0B2uDEzA5CWRSYsuMdbCjRCJgICag';
+// The database only accepts your logged-in account (row level security), so the public key no longer works here.
+// Run with your service_role key (Supabase › Project Settings › API). Never commit that key:
+//   SUPABASE_SERVICE_KEY=... node import-phrases.mjs
+const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
+if (!SB_KEY) { console.error('Set SUPABASE_SERVICE_KEY first (see the comment above).'); process.exit(1); }
 
 // ===== same parser used by the "Diário de frases" modal in index.html =====
 function pjStripMarker(s) { return s.replace(/^\d+\s*[.\-)]\s*/, '').replace(/^[*\-]\s+/, '').trim(); }
