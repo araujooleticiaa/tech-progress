@@ -220,6 +220,26 @@ textarea:focus{outline:none;border-color:var(--accent)}
 .calpop .acts .btn{justify-content:center}
 .calpop .x{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--text-3);font-size:16px;cursor:pointer}
 .calpop .msg{font-size:12px;margin-top:.5rem;min-height:14px}
+.p365{border-color:rgba(255,91,110,.35);background:linear-gradient(160deg,rgba(255,91,110,.07),var(--card) 40%,var(--card-2))}
+.p365 .top{display:grid;grid-template-columns:auto 1fr auto;gap:1.4rem;align-items:center}
+.p365 .big{font-size:42px;font-weight:800;line-height:1;letter-spacing:-.03em}
+.p365 .big small{font-size:14px;color:var(--text-2);font-weight:600;letter-spacing:0}
+.p365 .today{background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem 1rem}
+.p365 .tbar{height:12px;border-radius:6px;background:var(--bg);border:1px solid var(--border);overflow:hidden;margin:.5rem 0 .3rem}
+.p365 .tbar div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--red),var(--amber));transition:width .4s}
+.p365 .tbar div.full{background:var(--green)}
+.grid365{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;margin-top:1rem;overflow-x:auto;padding-bottom:4px}
+.grid365 i{width:11px;height:11px;border-radius:2px;background:var(--bg-2);border:1px solid var(--border);display:block}
+.grid365 i.g{background:var(--green);border-color:var(--green)} .grid365 i.y{background:var(--amber);border-color:var(--amber)}
+.grid365 i.z{background:#000;border-color:var(--red);box-shadow:0 0 0 1px var(--red)} .grid365 i.s{background:var(--accent);border-color:var(--accent)}
+.grid365 i.t{border-color:var(--text);border-width:2px} .grid365 i.f{opacity:.35}
+.pen{border:1px solid rgba(255,91,110,.45);background:rgba(255,91,110,.08);border-radius:var(--radius-sm);padding:.8rem 1rem;margin-top:.8rem}
+.pen h4{font-size:13.5px;margin-bottom:.4rem}
+.pen label{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:3px 0;cursor:pointer}
+.pen label.auto{color:var(--text-2);cursor:default}
+.alert.red365{background:rgba(255,91,110,.14);border-color:var(--red);animation:pulse 2s infinite}
+.emerg{display:none;margin-top:.7rem;font-size:13px;line-height:1.6;background:var(--bg-2);border:1px dashed var(--border-strong);border-radius:10px;padding:.7rem .9rem}
+@media(max-width:700px){.p365 .top{grid-template-columns:1fr}}
 @media(max-width:700px){.cal{font-size:9px}.blk{font-size:9px}}
 @media(max-width:900px){.sw,.review{grid-template-columns:1fr}}
 @media(max-width:900px){.gstats{grid-template-columns:repeat(2,1fr)}.alert{flex-wrap:wrap}.alert .acts{margin-left:0}}
@@ -262,6 +282,32 @@ textarea:focus{outline:none;border-color:var(--accent)}
     <div class="stat"><div class="ic" style="background:rgba(91,140,255,.14);color:var(--accent)"><i class="fa-solid fa-person-walking"></i></div><div class="v" id="stTread">–</div><div class="l">treadmill this week</div></div>
     <div class="stat"><div class="ic" style="background:rgba(40,217,176,.14);color:var(--teal)"><i class="fa-solid fa-headphones"></i></div><div class="v" id="stPassive">–</div><div class="l">passive English this week</div></div>
     <div class="stat"><div class="ic" style="background:rgba(255,180,61,.14);color:var(--amber)"><i class="fa-solid fa-trophy"></i></div><div class="v" id="stBest">–</div><div class="l">weeks at 90%+</div></div>
+  </div>
+
+  <div id="alerts365"></div>
+  <div class="panel p365" id="p365Panel">
+    <div class="ph"><h2><i class="fa-solid fa-fire" style="color:var(--red)"></i> 365 · Blood in the eyes</h2><span class="muted" id="p365Day">–</span></div>
+    <div class="top">
+      <div><div class="big" id="p365Streak">0</div><div class="muted">day streak · best <b id="p365Best">0</b></div></div>
+      <div class="today">
+        <div style="display:flex;justify-content:space-between;font-size:13px"><b>Today · active English</b><span id="p365Today">0 / 30 min</span></div>
+        <div class="tbar"><div id="p365Bar" style="width:0%"></div></div>
+        <div class="muted" id="p365Note">Solo, Preply / Conversation, speaking and journal count. Passive does not.</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button class="btn" onclick="toggleEmerg()"><i class="fa-solid fa-truck-medical"></i> Emergency plan</button>
+        <button class="btn" id="p365Sick" onclick="declareSick()"><i class="fa-solid fa-notes-medical"></i> Sick day</button>
+      </div>
+    </div>
+    <div class="emerg" id="emerg">
+      <b>30-minute emergency plan</b> — works anywhere, with only your phone:<br>
+      1. <b>15 min</b> talking by voice with an AI about your day (ask it to correct you at the end).<br>
+      2. <b>15 min</b> shadowing a podcast: play a sentence, pause, repeat it out loud.<br>
+      <button class="btn go" style="margin-top:.5rem" onclick="startEmergency()"><i class="fa-solid fa-play"></i> Start 30-min solo timer now</button>
+    </div>
+    <div id="p365Pens"></div>
+    <div class="grid365" id="grid365"></div>
+    <div class="callegend" style="margin-top:.6rem"><span><i style="background:var(--green)"></i>done</span><span><i style="background:var(--amber)"></i>incomplete (debt ×2 next day)</span><span><i style="background:#000;border:1px solid var(--red)"></i>zero day</span><span><i style="background:var(--accent)"></i>sick day</span></div>
   </div>
 
   <div id="alerts"></div>
@@ -464,15 +510,18 @@ const GOALS=[
   {id:'tread',   area:'body', name:'Treadmill',      icon:'fa-person-walking', color:'var(--accent)', goal:10, stretch:20, unit:'h', src:'check-in'},
   {id:'treino',  area:'body', name:'Gym',            icon:'fa-dumbbell',       color:'var(--pink)',   goal:3,  unit:'x', src:'shared with Challenge'},
   {id:'boxe',    area:'body', name:'Boxing',         icon:'fa-hand-fist',      color:'var(--red)',    goal:2,  unit:'x', src:'check-in'},
-  {id:'preply',  area:'en',   name:'Preply class',   icon:'fa-chalkboard-user',color:'var(--accent-2)',goal:5, unit:'x', src:'check-in'},
+  {id:'preply',  area:'en',   name:'Preply / Conversation', icon:'fa-comments',color:'var(--accent-2)',goal:5, unit:'x', src:'Preply class or free conversation'},
   {id:'solo',    area:'en',   name:'Solo English',   icon:'fa-book-open',      color:'var(--amber)',  goal:3.5, unit:'h', sqMin:30, src:'7 × 30 min · check-in'},
   {id:'passive', area:'en',   name:'Passive English',icon:'fa-headphones',     color:'var(--teal)',   goal:20, stretch:34, unit:'h', src:'check-in · Tech'},
   {id:'speak',   area:'en',   name:'Speaking',       icon:'fa-microphone',     color:'#ff8fb8',       goal:3,  unit:'x', src:'2-min recordings'},
 ];
+const CONV_TYPES=['AI voice chat','Tandem / HelloTalk','Conversation club','Free course lesson','Other'];
+const CONV_MIN=30; // one free conversation session counts as 30 min
 const TOGGLES=[
   {id:'treino', name:'Gym',          sub:'synced with Challenge'},
   {id:'boxe',   name:'Boxing',       sub:'1h personal'},
-  {id:'preply', name:'Preply class', sub:'50 min'},
+  {id:'preply', name:'Preply class', sub:'50 min · paid'},
+  {id:'conv',   name:'Conversation', sub:'free · pick the type below'},
 ];
 
 // ===================== SUPABASE (same project as Tech / Challenge) =====================
@@ -527,7 +576,7 @@ async function loadAll(){
       sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
-      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan']),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan','conv','sick','p365_done']),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     const soloSet=new Set();
@@ -537,12 +586,12 @@ async function loadAll(){
       if(r.person===PERSON_G && ['boxe','preply'].includes(r.habit_id)) day(r.log_date)[r.habit_id]=true;
       if(r.person===PERSON_G && r.habit_id==='solo' && !soloSet.has(r.log_date)) day(r.log_date).solo=30;
     });
-    game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[],hist:{}};
+    game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[],hist:{},sick:new Set(),p365:new Set()};
     timer=null; sessions={}; passiveMeta={};
     if(!gm.error) (gm.data||[]).forEach(r=>{
       if(r.kind==='debt_pay') game.pays.push({date:r.entry_date,min:+r.num1||0,label:r.label});
       else if(r.kind==='card_done') game.cardsDone.add(r.entry_date);
-      else if(r.kind==='reward') game.rewards.push({cid:r.cid,name:r.label||'Reward',cost:+r.num2||1,claimed:(+r.num1||0)>0});
+      else if(r.kind==='reward') game.rewards.push({cid:r.cid,date:r.entry_date,name:r.label||'Reward',cost:+r.num2||1,claimed:(+r.num1||0)>0});
       else if(r.kind==='speak'){ game.speaks.push({date:r.entry_date,sec:+r.num1||0}); if(r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.speakSec+=(+r.num1||0); if((+r.num1||0)>=120) x.speak++; } }
       else if(r.kind==='journal') game.journal.push({cid:r.cid,date:r.entry_date,words:+r.num1||0,text:r.label||''});
       else if(r.kind==='speak_test') game.tests[r.cid.replace('test-','')]={cid:r.cid,date:r.entry_date,self:r.num1,teacher:r.num2};
@@ -552,6 +601,9 @@ async function loadAll(){
       else if(r.kind==='session'){ try{ const j=JSON.parse(r.label||'{}'); (sessions[r.entry_date]=sessions[r.entry_date]||[]).push({a:j.a,s:j.s,e:j.e,min:+r.num1||0}); }catch(e){} }
       else if(r.kind==='passive_meta'){ try{ passiveMeta[r.cid.replace('pm-','')]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='toggl_hist') game.hist[r.label]=(+r.num1||0);
+      else if(r.kind==='sick') game.sick.add(r.entry_date);
+      else if(r.kind==='p365_done') game.p365.add(r.cid);
+      else if(r.kind==='conv' && r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.conv=true; x.convType=r.label||'Other'; }
       else if(r.kind==='plan' && r.cid===PLAN_CID){ try{ const pl=JSON.parse(r.label||'{}'); if(pl&&typeof pl==='object') planBlocks=pl; }catch(e){} }
     });
     passiveRows={}; (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); (passiveRows[r.entry_date]=passiveRows[r.entry_date]||[]).push(r); });
@@ -650,6 +702,7 @@ function weekTotals(mon){
   weekDays(mon).forEach(d=>{ const x=data[d]; if(!x) return;
     t.tread+=x.tread||0; t.passive+=x.passive||0; t.solo+=x.solo||0; t.speak+=x.speak||0;
     ['treino','boxe','preply'].forEach(k=>{ if(x[k]) t[k]++; });
+    if(x.conv) t.preply++; // free conversation counts for the Preply / Conversation goal
   });
   return t;
 }
@@ -657,7 +710,7 @@ function goalValue(g,t){ return g.unit==='h' ? t[g.id]/60 : t[g.id]; }
 // English is the priority: 60% of the score is English, 40% is body.
 function weekScore(t){ const part=a=>{const gs=GOALS.filter(g=>g.area===a); return gs.reduce((s,g)=>s+Math.min(1,goalValue(g,t)/g.goal),0)/gs.length;}; return 0.6*part('en')+0.4*part('body'); }
 function statusOf(p){ return p>=0.9?['g','life is good']:p>=0.7?['y','adjust']:['r','replan']; }
-function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+((x.solo||0)>0)+((x.speak||0)>0); }
+function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+!!x.conv+((x.solo||0)>0)+((x.speak||0)>0); }
 // Streak with shields: a day with 1h+ of solo English earns a 🛡️; a missed day uses one up instead of breaking the streak.
 function streakInfo(){
   let n=0, bank=0;
@@ -670,7 +723,7 @@ function streakInfo(){
 function streak(){ return streakInfo().n; }
 
 // ===================== RENDER =====================
-function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); renderSpeak(); renderWeight(); renderTimer(); renderCal(); document.getElementById('streakNum').textContent=streak(); }
+function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); renderSpeak(); renderWeight(); renderTimer(); renderCal(); render365(); document.getElementById('streakNum').textContent=streak(); }
 
 function renderStats(){
   const t=weekTotals(CUR_MON), p=weekScore(t);
@@ -688,9 +741,9 @@ function renderCheckin(){
   document.getElementById('ciPassive').innerHTML=`${fmtMin(x.passive)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
   document.getElementById('ciSolo').innerHTML=`${fmtMin(x.solo)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
   document.getElementById('chips').innerHTML=TOGGLES.map(t=>`
-    <div class="chip ${x[t.id]?'on':''}" onclick="toggleHabit('${t.id}')">
-      <i class="box fa-solid fa-check"></i><div>${t.name}<span class="sub">${t.sub}</span></div>
-    </div>`).join('');
+    <div class="chip ${x[t.id]?'on':''}" onclick="${t.id==='conv'?'toggleConv()':`toggleHabit('${t.id}')`}">
+      <i class="box fa-solid fa-check"></i><div>${t.name}<span class="sub">${t.id==='conv'&&x.conv?esc(x.convType||''):t.sub}</span></div>
+    </div>`).join('')+`<select id="convType" title="Type of free conversation" style="background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;padding:.55rem .7rem;border-radius:10px">${CONV_TYPES.map(c=>`<option ${x.convType===c?'selected':''}>${c}</option>`).join('')}</select>`;
 }
 
 function renderWeek(){
@@ -764,7 +817,7 @@ function renderHeat(){
 //   kind='debt_pay'  one row per boring task done, num1 = minutes paid, label = task
 //   kind='card_done' cid=card-<monday>, entry_date = monday of the week the card is for
 //   kind='reward'    cid=reward-<id>, label = name, num2 = cost in ⭐, num1 = 1 when claimed
-let game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[],hist:{}};
+let game={pays:[],cardsDone:new Set(),rewards:[],speaks:[],journal:[],tests:{},reviews:{},weights:[],hist:{},sick:new Set(),p365:new Set()};
 const DAILY_SOLO=30, PAY_MIN=15;
 const GAME_START='2026-12-17'; // debt and penalty cards count from here (rules started on 16 Dec)
 const PAY_TASKS=[
@@ -792,7 +845,8 @@ function debtNow(){
   let old=0, fresh=0, i=0;
   const pay=m=>{ const a=Math.min(old,m); old-=a; m-=a; fresh=Math.max(0,fresh-m); };
   const cap=()=>{ if(old>DEBT_CAP) old=DEBT_CAP; if(old+fresh>DEBT_CAP) fresh=DEBT_CAP-old; };
-  for(let d=GAME_START; d<TODAY; d=addDays(d,1)){
+  const debtEnd = TODAY<START_365 ? TODAY : START_365; // from 23 Dec the 365 rule replaces this debt
+  for(let d=GAME_START; d<debtEnd; d=addDays(d,1)){
     while(i<pays.length && pays[i].date<=d){ pay(pays[i].min); i++; }
     fresh+=Math.max(0,DAILY_SOLO-((data[d]||{}).solo||0)); cap();
     if(parseISO(d).getDay()===0){ old+=Math.ceil(fresh*1.5); fresh=0; cap(); }
@@ -815,12 +869,15 @@ const XP_PER_LEVEL=7500, MAX_LEVEL=12, B1_XP=XP_PER_LEVEL*MAX_LEVEL;
 function histXp(){ return Math.round((game.hist['English']||0)*3 + (game.hist['listen english']||0)); }
 function xpTotals(){
   let act=0, pas=0, preply=0;
-  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.preply?50:0)+(x.speakSec||0)/60; pas+=x.passive||0; if(x.preply) preply++; }
-  const planXp=Math.round(act*3+pas);
+  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60; pas+=x.passive||0; if(x.preply) preply++; if(x.conv) preply++; }
+  const planXp=Math.round(act*3+pas) - 5000*r365().zeros.filter(z=>z.level>=3).length; // 3rd zero day: −5,000 XP
   return {xp:planXp+histXp(), planXp, act, pas, preply};
 }
 function cefr(xp){ return xp>=B1_XP?'B1':xp>=B1_XP*2/3?'B1−':xp>=B1_XP/3?'A2+':'A2'; }
-function greenWeeks(){ return closedWeeks().filter(m=>weekScore(weekTotals(m))>=0.9); }
+function lastWipe(){ const z=r365().zeros.filter(z=>z.level>=3); return z.length?z[z.length-1].d:null; }
+// Stars only count green weeks after the last wipe (3rd zero day).
+function greenWeeks(){ const w=lastWipe(); return closedWeeks().filter(m=>weekScore(weekTotals(m))>=0.9 && (!w || addDays(m,6)>w)); }
+function forfeited(r){ const w=lastWipe(); return !r.claimed && w && r.date && r.date<=w; }
 function bestRun(cond){ let best=0,cur=0; for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ if(cond(data[d]||{})){cur++;best=Math.max(best,cur);} else if(d<TODAY) cur=0; } return best; }
 
 function renderGame(){
@@ -840,7 +897,7 @@ function renderGame(){
   document.getElementById('gHist').textContent = (hE||hL) ? `Includes your Toggl history before 7 Dec: English ${Math.round(hE/60)}h (active) · listen english ${Math.round(hL/60)}h (passive) = ${histXp().toLocaleString('en')} XP` : '';
   document.getElementById('gLevel').textContent=xp>=B1_XP?'B1 🎉':lvl;
   const {bank}=streakInfo(); document.getElementById('gShield').textContent=bank;
-  const spent=game.rewards.filter(r=>r.claimed).reduce((s,r)=>s+r.cost,0), stars=greenWeeks().length-spent;
+  const w0=lastWipe(), spent=game.rewards.filter(r=>r.claimed && (!w0 || r.date>w0)).reduce((s,r)=>s+r.cost,0), stars=Math.max(0,greenWeeks().length-spent);
   document.getElementById('gStars').textContent=stars;
   const daysIn=Math.max(1,Math.round((parseISO(TODAY)-parseISO(PLAN_START))/864e5)+1);
   const perDay=planXp/daysIn, left=Math.max(0,B1_XP-xp);
@@ -858,7 +915,7 @@ function renderGame(){
     ['🎧','100h of listening','passive English', pas>=6000],
     ['🧠','25h active','solo + Preply', act>=1500],
     ['🧠','100h active','solo + Preply', act>=6000],
-    ['👩‍🏫','20 Preply classes','classes logged', preply>=20],
+    ['👩‍🏫','20 conversations','Preply or free', preply>=20],
     ['🧾','Debt free','paid off a debt', everDebt && debt===0],
     ['🛡️','Shield maker','1h+ solo in a day', bestRun(x=>(x.solo||0)>=60)>=1],
     ['🎙️','First recording','2+ minutes speaking', game.speaks.some(r=>r.sec>=120)],
@@ -867,7 +924,7 @@ function renderGame(){
     ['🎓','B1','reach 90,000 XP', xp>=B1_XP],
   ];
   document.getElementById('gAch').innerHTML=ACH.map(([i,n,sub,on])=>`<div class="${on?'on':''}">${i}<b>${n}</b><span>${sub}</span></div>`).join('');
-  document.getElementById('gRewards').innerHTML = game.rewards.length ? game.rewards.map(r=>`<div class="rw ${r.claimed?'done':''}"><span>🎁 ${r.name.replace(/[<>&]/g,'')}</span><span class="cost">${r.cost} ⭐</span>${r.claimed?'<span class="muted">claimed</span>':`<button class="btn" ${stars<r.cost?'style="opacity:.4" title="Not enough stars yet"':''} onclick="claimReward('${r.cid}')">Claim</button>`}</div>`).join('') : '<div class="muted">No rewards yet — add something you really want below.</div>';
+  document.getElementById('gRewards').innerHTML = game.rewards.length ? game.rewards.map(r=>forfeited(r)?`<div class="rw done"><span>🎁 ${r.name.replace(/[<>&]/g,'')}</span><span class="muted" style="margin-left:auto;color:var(--red)">lost on a zero day</span></div>`:`<div class="rw ${r.claimed?'done':''}"><span>🎁 ${r.name.replace(/[<>&]/g,'')}</span><span class="cost">${r.cost} ⭐</span>${r.claimed?'<span class="muted">claimed</span>':`<button class="btn" ${stars<r.cost?'style="opacity:.4" title="Not enough stars yet"':''} onclick="claimReward('${r.cid}')">Claim</button>`}</div>`).join('') : '<div class="muted">No rewards yet — add something you really want below.</div>';
 }
 async function addReward(){
   const n=document.getElementById('rwName').value.trim(), c=parseInt(document.getElementById('rwCost').value,10);
@@ -877,11 +934,105 @@ async function addReward(){
   await gameWrite({cid:r.cid,kind:'reward',entry_date:TODAY,num1:0,num2:c,label:n});
 }
 async function claimReward(cid){
-  const r=game.rewards.find(x=>x.cid===cid); if(!r||r.claimed) return;
-  const spent=game.rewards.filter(x=>x.claimed).reduce((s,x)=>s+x.cost,0);
+  const r=game.rewards.find(x=>x.cid===cid); if(!r||r.claimed||forfeited(r)) return;
+  const w0=lastWipe(), spent=game.rewards.filter(x=>x.claimed && (!w0 || x.date>w0)).reduce((s,x)=>s+x.cost,0);
   if(greenWeeks().length-spent<r.cost) return;
   r.claimed=true; renderGame();
   await gameWrite({cid:r.cid,kind:'reward',entry_date:TODAY,num1:1,num2:r.cost,label:r.name});
+}
+
+// ===================== 365 · BLOOD IN THE EYES =====================
+// Every day: at least 30 min of ACTIVE English (solo, Preply / Conversation, speaking, journal). Passive does not count.
+//  green  = done · yellow = something but under the minimum → the gap ×2 is added to the next day
+//  zero   = no English at all (not even passive) → streak back to 0 + penalty ladder (zero days in the last 60 days):
+//    1st: next day 90 min · 7 days no Instagram · 3-min audio "why I failed"
+//    2nd: 14 days no Instagram + no Portuguese series / YouTube · send the audio to a real person · 45 min a day for 7 days
+//    3rd+: lose all stars, unclaimed rewards and 5,000 XP · letter in English re-signing the commitment
+//  sick day: 1 per quarter, declared on the day, still needs 10 min of active English.
+const START_365='2026-12-23', BASE_MIN=30;
+function journalMin(d){ return Math.min(30, Math.round(game.journal.filter(j=>j.date===d).reduce((a,j)=>a+j.words,0)/6)); } // ~6 words a minute
+function activeMin(d){ const x=data[d]||{}; return Math.round((x.solo||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60+journalMin(d)); }
+function anyEnglish(d){ const x=data[d]||{}; return activeMin(d)>0 || (x.passive||0)>0; }
+const PEN={
+  1:{title:'1st zero day', tasks:[['auto','Recovery day: 90 min of active English the next day'],['t','7 days without Instagram'],['t','Record a 3-min audio in English: why I failed and what I change']]},
+  2:{title:'2nd zero day in 60 days', tasks:[['auto','Minimum is 45 min a day for the next 7 days'],['t','14 days without Instagram'],['t','14 days without series or YouTube in Portuguese'],['t','Send the 3-min audio to a real person (a friend or your teacher)']]},
+  3:{title:'3rd zero day in 60 days — wipe', tasks:[['auto','Lost: all stars, unclaimed rewards and 5,000 XP'],['auto','Streak back to day 1'],['t','Write a 1-page letter in English re-signing the commitment (in the journal)']]},
+};
+let _r365=null, _r365key='';
+function r365(){
+  const key=JSON.stringify([TODAY,Object.keys(data).length,game.journal.length,game.sick.size,Object.values(data).reduce((a,x)=>a+(x.solo||0)+(x.passive||0)+(x.speakSec||0)+(x.preply?1:0)+(x.conv?1:0),0)]);
+  if(_r365 && key===_r365key) return _r365;
+  const days={}, zeros=[]; let streak=0,best=0,carry=0,recovery=false,boostUntil=null;
+  const reqFor=d=>{ let base=BASE_MIN; if(boostUntil && d<=boostUntil) base=45; if(recovery) base=90; return Math.min(150, base+carry); };
+  for(let d=START_365; d<TODAY; d=addDays(d,1)){
+    const req=reqFor(d); recovery=false;
+    const a=activeMin(d);
+    let st;
+    if(game.sick.has(d)) st = a>=10 ? 's' : 'z';
+    else st = a>=req ? 'g' : (anyEnglish(d) ? 'y' : 'z');
+    if(st==='g'||st==='s'){ streak++; carry=0; }
+    else if(st==='y'){ streak++; carry=Math.min(60,2*(req-a)); }
+    else { streak=0; carry=0; const level=Math.min(3, zeros.filter(z=>z.d>addDays(d,-60)).length+1); zeros.push({d,level}); if(level===1) recovery=true; if(level===2) boostUntil=addDays(d,7); }
+    best=Math.max(best,streak); days[d]={st,req,a};
+  }
+  const tReq = TODAY>=START_365 ? reqFor(TODAY) : BASE_MIN, tA=activeMin(TODAY);
+  if(TODAY>=START_365) days[TODAY]={st: tA>=tReq?'g':'open', req:tReq, a:tA};
+  const cur = streak + (TODAY>=START_365 && tA>=tReq ? 1 : 0);
+  _r365={days,zeros,streak:cur,best:Math.max(best,cur),todayReq:tReq,todayA:tA}; _r365key=key;
+  return _r365;
+}
+function quarterOf(d){ return d.slice(0,4)+'-Q'+(Math.floor((+d.slice(5,7)-1)/3)+1); }
+function sickUsed(){ return [...game.sick].some(d=>quarterOf(d)===quarterOf(TODAY)); }
+async function declareSick(){
+  if(TODAY<START_365) return;
+  if(game.sick.has(TODAY)) return;
+  if(sickUsed()){ alertMsg('You already used this quarter\'s sick day.'); return; }
+  if(!confirm('Declare today as a sick / emergency day? You get 1 per quarter, and you still need 10 min of active English today.')) return;
+  game.sick.add(TODAY); _r365=null; renderAll();
+  if(sb){ const r=await sb.from('fitness_log').upsert({cid:'sick-'+TODAY,kind:'sick',entry_date:TODAY,num1:0,num2:null,label:'declared'},{onConflict:'cid'}); if(r.error) setSync('fa-triangle-exclamation','Save failed — '+r.error.message,'var(--amber)'); }
+}
+function alertMsg(t){ const n=document.getElementById('p365Note'); if(n){ n.textContent=t; n.style.color='var(--red)'; } }
+async function penDone(cid,on){
+  if(on) game.p365.add(cid); else game.p365.delete(cid); render365();
+  if(!sb) return;
+  const r = on ? await sb.from('fitness_log').upsert({cid,kind:'p365_done',entry_date:TODAY,num1:1,num2:null,label:null},{onConflict:'cid'})
+               : await sb.from('fitness_log').delete().eq('cid',cid);
+  if(r.error) setSync('fa-triangle-exclamation','Save failed — '+r.error.message,'var(--amber)');
+}
+function toggleEmerg(){ const e=document.getElementById('emerg'); e.style.display = e.style.display==='block' ? 'none' : 'block'; }
+function startEmergency(){ if(timer) return; timerUi.act='solo'; renderTimer(); timerStart(); document.getElementById('timerBar').scrollIntoView({behavior:'smooth',block:'center'}); }
+function render365(){
+  const el=document.getElementById('p365Panel'); if(!el) return;
+  const R=r365();
+  const dayN = TODAY<START_365 ? 0 : Math.round((parseISO(TODAY)-parseISO(START_365))/864e5)+1;
+  document.getElementById('p365Day').textContent = TODAY<START_365 ? `starts ${shortDate(START_365)} · day 1 of 365` : `day ${dayN} of 365`;
+  document.getElementById('p365Streak').innerHTML = `${R.streak}<small> 🔥</small>`;
+  document.getElementById('p365Best').textContent = R.best;
+  const pct=Math.min(100,R.todayA/R.todayReq*100);
+  document.getElementById('p365Today').innerHTML = `<b style="color:${R.todayA>=R.todayReq?'var(--green)':'var(--red)'}">${R.todayA}</b> / ${R.todayReq} min`;
+  const bar=document.getElementById('p365Bar'); bar.style.width=pct+'%'; bar.classList.toggle('full',pct>=100);
+  const note=document.getElementById('p365Note'); note.style.color='';
+  note.textContent = R.todayReq>BASE_MIN ? `Today's minimum is ${R.todayReq} min (recovery / debt ×2 / penalty). Passive does not count.` : 'Solo, Preply / Conversation, speaking and journal count. Passive does not.';
+  if(game.sick.has(TODAY)) note.textContent='Sick day declared — 10 min of active English keeps the streak alive.';
+  const sb2=document.getElementById('p365Sick'); sb2.style.opacity = (sickUsed()||TODAY<START_365)?.4:1; sb2.title = sickUsed()?'Already used this quarter':'1 per quarter, only for real illness or emergency';
+  // penalties still open (pinned until every task is ticked)
+  const pens=R.zeros.map(z=>{ const P=PEN[z.level]; const open=P.tasks.some((t,i)=>t[0]==='t' && !game.p365.has(`p365-${z.d}-${i}`));
+    if(!open) return '';
+    return `<div class="pen"><h4>⚫ ${P.title} · ${shortDate(z.d)}</h4>${P.tasks.map((t,i)=> t[0]==='auto'
+      ? `<label class="auto">⚙️ ${t[1]}</label>`
+      : `<label><input type="checkbox" ${game.p365.has(`p365-${z.d}-${i}`)?'checked':''} onchange="penDone('p365-${z.d}-${i}',this.checked)"> ${t[1]}</label>`).join('')}</div>`; }).join('');
+  document.getElementById('p365Pens').innerHTML=pens;
+  // 365 grid, Monday-aligned
+  const first=mondayOf(START_365), cells=[];
+  for(let i=0;i<53*7;i++){ const d=addDays(first,i); const info=R.days[d];
+    let c = d<START_365 ? 'f' : (info ? ({g:'g',y:'y',z:'z',s:'s',open:''}[info.st]||'') : 'f');
+    if(d===TODAY) c+=' t';
+    cells.push(`<i class="${c}" title="${shortDate(d)}${info?` · ${info.a}/${info.req} min`:''}"></i>`); }
+  document.getElementById('grid365').innerHTML=cells.join('');
+  // red alert after 18:00 when today is not done
+  const h=new Date().getHours(), left=R.todayReq-R.todayA;
+  document.getElementById('alerts365').innerHTML = (TODAY>=START_365 && h>=18 && left>0)
+    ? `<div class="alert red365"><div class="ai">🚨</div><div><h3>${left} min of active English left today — the day closes at 23:59</h3><p>If today ends with zero English, your streak goes back to 0 and the penalty ladder starts.</p></div><div class="acts"><button class="btn go" onclick="startEmergency()"><i class="fa-solid fa-play"></i> Start now</button></div></div>` : '';
 }
 
 // ===================== SPEAK & WRITE · REVIEW · WEIGHT =====================
@@ -1068,7 +1219,7 @@ function blockStyle(s,e){ const top=yOf(s), h=Math.max(12,yOf(e)-top); return `t
 // The plan is editable and saved in fitness_log (kind 'plan', cid plan-leticia, label = JSON). Until edited, DEFAULT_PLAN is used.
 let planBlocks=JSON.parse(JSON.stringify(DEFAULT_PLAN));
 const PLAN_CID='plan-'+PERSON;
-const PLAN_KINDS={tread:'Treadmill',passive:'Passive',solo:'Solo',treino:'Gym',boxe:'Boxing',preply:'Preply'};
+const PLAN_KINDS={tread:'Treadmill',passive:'Passive',solo:'Solo',treino:'Gym',boxe:'Boxing',preply:'Preply',conv:'Conversation'};
 function renderCal(){
   const el=document.getElementById('cal'); if(!el) return;
   const mon=addDays(CUR_MON,7*weekOffset), days=weekDays(mon), names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -1082,7 +1233,8 @@ function renderCal(){
     // planned blocks
     const plan=(planBlocks[i]||[]).map(([k,label,s,e],j)=>{
       let ok=false;
-      if(k==='treino'||k==='boxe'||k==='preply') ok=!!x[k];
+      if(k==='treino'||k==='boxe') ok=!!x[k];
+      else if(k==='preply'||k==='conv') ok=!!x.preply||!!x.conv; // either one fills a conversation slot
       else if(k==='tread') ok=(x.tread||0)>=60;
       else if(k==='solo') ok=(x.solo||0)>=30;
       else if(k==='passive') ok=prow.some(r=>{ const a=hmToMin(r.start_time), b=hmToMin(r.end_time); return a!=null&&b!=null&&a<hmToMin(e)&&b>hmToMin(s); });
@@ -1106,6 +1258,19 @@ function renderCal(){
 
 // ===================== PLAN VS DONE · click a block to log / edit =====================
 let calSel=null; // {i,j,d} or {add:true}
+async function saveConv(date,on,type){
+  const x=day(date); x.conv=on; x.convType=on?type:undefined;
+  if(!sb) return;
+  const cid=`conv-${PERSON}-${date}`;
+  const res = on ? await sb.from('fitness_log').upsert({cid,kind:'conv',entry_date:date,num1:CONV_MIN,num2:null,label:type},{onConflict:'cid'})
+                 : await sb.from('fitness_log').delete().eq('cid',cid);
+  if(res.error) throw res.error;
+}
+async function toggleConv(){
+  const date=document.getElementById('ciDate').value||TODAY, on=!day(date).conv, type=(document.getElementById('convType')||{}).value||CONV_TYPES[0];
+  try{ await saveConv(date,on,type); setSync('fa-cloud','Saved · '+new Date().toLocaleTimeString(),'var(--teal)'); }catch(e){ setSync('fa-triangle-exclamation','Save failed — '+(e.message||e),'var(--amber)'); }
+  renderAll();
+}
 async function setHabit(date,id,on){
   day(date)[id]=on;
   if(!sb) return;
@@ -1130,6 +1295,7 @@ function calClick(ev,i,j,d,ok){
   pop.innerHTML=`<button class="x" onclick="closePop()">×</button>
     <h4>${esc(label)}</h4><div class="sub">${PLAN_KINDS[k]||k} · ${parseISO(d).toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})}${ok?' · <b style="color:var(--green)">done ✓</b>':''}</div>
     <div class="times"><input type="time" id="cpS" value="${s}"><span class="muted">→</span><input type="time" id="cpE" value="${e}"></div>
+    ${(k==='preply'||k==='conv')?`<div class="times"><select id="cpConv" onchange="document.getElementById('cpConvType').style.display=this.value==='conv'?'':'none'"><option value="preply" ${k==='preply'?'selected':''}>Preply class</option><option value="conv" ${k==='conv'?'selected':''}>Free conversation</option></select><select id="cpConvType" style="${k==='conv'?'':'display:none'}">${CONV_TYPES.map(c=>`<option>${c}</option>`).join('')}</select></div>`:''}
     ${k==='passive'?`<div class="times"><input type="text" id="cpDesc" placeholder="What? (optional)" style="flex:1"><select id="cpTag"><option value="">Type…</option><option>Series</option><option>Podcast</option><option>YouTube</option><option>Music</option><option>Audiobook</option><option>Other</option></select></div>`:''}
     <div class="acts">
       <button class="btn go" ${future?'disabled style="opacity:.4" title="This day has not happened yet"':''} onclick="calLog()"><i class="fa-solid fa-check"></i> ${ok?'Log again':'Log as done'}</button>
@@ -1164,6 +1330,8 @@ async function calLog(){
     }else if(k==='passive'){
       const desc=(document.getElementById('cpDesc')||{}).value||'', tag=(document.getElementById('cpTag')||{}).value||'';
       if(sb) await insertPassive(d,t.s,t.e,t.min,{desc:desc.trim(),tag});
+    }else if(k==='conv' || (k==='preply' && (document.getElementById('cpConv')||{}).value==='conv')){
+      await saveConv(d,true,(document.getElementById('cpConvType')||{}).value||CONV_TYPES[0]);
     }else{
       await setHabit(d,k,true);
     }
@@ -1210,6 +1378,7 @@ const CATS=[
   {id:'passive',name:'Passive English',color:'#28d9b0', min:x=>x.passive||0,      n:x=>(x.passive||0)>0},
   {id:'solo',   name:'Solo English',   color:'#ffb43d', min:x=>x.solo||0,         n:x=>(x.solo||0)>0},
   {id:'preply', name:'Preply class',   color:'#7c5bff', min:x=>x.preply?50:0,     n:x=>!!x.preply},
+  {id:'conv',   name:'Conversation',   color:'#b39cff', min:x=>x.conv?CONV_MIN:0,  n:x=>!!x.conv},
   {id:'treino', name:'Gym',            color:'#ff5b9c', min:x=>x.treino?45:0,     n:x=>!!x.treino},
   {id:'boxe',   name:'Boxing',         color:'#ff7a45', min:x=>x.boxe?60:0,       n:x=>!!x.boxe},
   {id:'speak',  name:'Speaking',       color:'#ff8fb8', min:x=>(x.speakSec||0)/60, n:x=>(x.speakSec||0)>0},
@@ -1261,6 +1430,7 @@ document.getElementById('ciDate').value=TODAY;
 renderAll();
 loadAll();
 setInterval(()=>{ if(timer) renderTimerClock(); },1000);
+setInterval(()=>{ _r365=null; render365(); },60000); // turns the 18:00 alert on without a reload
 </script>
 </body>
 </html>
