@@ -723,7 +723,7 @@ function streakInfo(){
 function streak(){ return streakInfo().n; }
 
 // ===================== RENDER =====================
-function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); renderSpeak(); renderWeight(); renderTimer(); renderCal(); render365(); document.getElementById('streakNum').textContent=streak(); }
+function renderAll(){ renderStats(); renderCheckin(); renderWeek(); renderCharts(); renderHeat(); renderReport(); renderGame(); renderSpeak(); renderWeight(); renderTimer(); renderCal(); render365(); document.getElementById('streakNum').textContent=r365().streak; }
 
 function renderStats(){
   const t=weekTotals(CUR_MON), p=weekScore(t);
@@ -840,7 +840,10 @@ function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(
 // Debt: missed solo minutes. New debt grows 50% ONCE, on the Sunday that closes its week; old debt never grows again.
 // The total is capped at 3h so a bad stretch never becomes impossible to pay.
 const DEBT_CAP=180;
+// The 365 panel is now the only penalty system: old solo debt and weekly penalty cards are switched off (fresh start, 22 Dec).
+const OLD_PENALTIES_OFF=true;
 function debtNow(){
+  if(OLD_PENALTIES_OFF) return 0;
   const pays=game.pays.slice().sort((a,b)=>a.date.localeCompare(b.date));
   let old=0, fresh=0, i=0;
   const pay=m=>{ const a=Math.min(old,m); old-=a; m-=a; fresh=Math.max(0,fresh-m); };
@@ -861,7 +864,7 @@ async function payDebt(task){
 }
 function closedWeeks(){ return PLAN_MONS.filter(m=>addDays(m,6)<TODAY); }
 function cardFor(mon){ const k=PLAN_MONS.indexOf(mon); return DECK[(k*3+1)%DECK.length]; }
-function pendingCards(){ return closedWeeks().filter(m=>addDays(m,6)>=GAME_START && weekScore(weekTotals(m))<0.7 && !game.cardsDone.has(m)); }
+function pendingCards(){ if(OLD_PENALTIES_OFF) return []; return closedWeeks().filter(m=>addDays(m,6)>=GAME_START && weekScore(weekTotals(m))<0.7 && !game.cardsDone.has(m)); }
 async function cardDone(mon){ game.cardsDone.add(mon); renderGame(); await gameWrite({cid:'card-'+mon,kind:'card_done',entry_date:mon,num1:1,num2:null,label:null}); }
 
 // B1 ≈ 500h of active-equivalent English. Toggl history before 7 Dec counts: 'English' as active (×3), 'listen english' as passive (×1).
