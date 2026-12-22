@@ -947,8 +947,8 @@ async function claimReward(cid){
 // ===================== 365 · BLOOD IN THE EYES =====================
 // Every day: at least 30 min of ACTIVE English (solo, Preply / Conversation, speaking, journal). Passive does not count.
 //  green  = done · yellow = something but under the minimum → the gap ×2 is added to the next day
-//  zero   = no English at all (not even passive) → streak back to 0 + penalty ladder (zero days in the last 60 days):
-//    1st: next day 90 min · 7 days no Instagram · 3-min audio "why I failed"
+//  zero   = no English at all (not even passive) → streak back to 0 + penalty ladder (zero days in the last 30 days):
+//    1st: next day 60 min · 7 days no Instagram · 3-min audio "why I failed"
 //    2nd: 14 days no Instagram + no Portuguese series / YouTube · send the audio to a real person · 45 min a day for 7 days
 //    3rd+: lose all stars, unclaimed rewards and 5,000 XP · letter in English re-signing the commitment
 //  sick day: 1 per quarter, declared on the day, still needs 10 min of active English.
@@ -957,16 +957,16 @@ function journalMin(d){ return Math.min(30, Math.round(game.journal.filter(j=>j.
 function activeMin(d){ const x=data[d]||{}; return Math.round((x.solo||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60+journalMin(d)); }
 function anyEnglish(d){ const x=data[d]||{}; return activeMin(d)>0 || (x.passive||0)>0; }
 const PEN={
-  1:{title:'1st zero day', tasks:[['auto','Recovery day: 90 min of active English the next day'],['t','7 days without Instagram'],['t','Record a 3-min audio in English: why I failed and what I change']]},
-  2:{title:'2nd zero day in 60 days', tasks:[['auto','Minimum is 45 min a day for the next 7 days'],['t','14 days without Instagram'],['t','14 days without series or YouTube in Portuguese'],['t','Send the 3-min audio to a real person (a friend or your teacher)']]},
-  3:{title:'3rd zero day in 60 days — wipe', tasks:[['auto','Lost: all stars, unclaimed rewards and 5,000 XP'],['auto','Streak back to day 1'],['t','Write a 1-page letter in English re-signing the commitment (in the journal)']]},
+  1:{title:'1st zero day', tasks:[['auto','Recovery day: 60 min of active English the next day'],['t','7 days without Instagram'],['t','Record a 3-min audio in English: why I failed and what I change']]},
+  2:{title:'2nd zero day in 30 days', tasks:[['auto','Minimum is 45 min a day for the next 7 days'],['t','14 days without Instagram'],['t','14 days without series or YouTube in Portuguese'],['t','Send the 3-min audio to a real person (a friend or your teacher)']]},
+  3:{title:'3rd zero day in 30 days — wipe', tasks:[['auto','Lost: all stars, unclaimed rewards and 5,000 XP'],['auto','Streak back to day 1'],['t','Write a 1-page letter in English re-signing the commitment (in the journal)']]},
 };
 let _r365=null, _r365key='';
 function r365(){
   const key=JSON.stringify([TODAY,Object.keys(data).length,game.journal.length,game.sick.size,Object.values(data).reduce((a,x)=>a+(x.solo||0)+(x.passive||0)+(x.speakSec||0)+(x.preply?1:0)+(x.conv?1:0),0)]);
   if(_r365 && key===_r365key) return _r365;
   const days={}, zeros=[]; let streak=0,best=0,carry=0,recovery=false,boostUntil=null;
-  const reqFor=d=>{ let base=BASE_MIN; if(boostUntil && d<=boostUntil) base=45; if(recovery) base=90; return Math.min(150, base+carry); };
+  const reqFor=d=>{ let base=BASE_MIN; if(boostUntil && d<=boostUntil) base=45; if(recovery) base=60; /* recovery day after a 1st zero day */ return Math.min(150, base+carry); };
   for(let d=START_365; d<TODAY; d=addDays(d,1)){
     const req=reqFor(d); recovery=false;
     const a=activeMin(d);
@@ -975,7 +975,7 @@ function r365(){
     else st = a>=req ? 'g' : (anyEnglish(d) ? 'y' : 'z');
     if(st==='g'||st==='s'){ streak++; carry=0; }
     else if(st==='y'){ streak++; carry=Math.min(60,2*(req-a)); }
-    else { streak=0; carry=0; const level=Math.min(3, zeros.filter(z=>z.d>addDays(d,-60)).length+1); zeros.push({d,level}); if(level===1) recovery=true; if(level===2) boostUntil=addDays(d,7); }
+    else { streak=0; carry=0; const level=Math.min(3, zeros.filter(z=>z.d>addDays(d,-30)).length+1); zeros.push({d,level}); if(level===1) recovery=true; if(level===2) boostUntil=addDays(d,7); }
     best=Math.max(best,streak); days[d]={st,req,a};
   }
   const tReq = TODAY>=START_365 ? reqFor(TODAY) : BASE_MIN, tA=activeMin(TODAY);
