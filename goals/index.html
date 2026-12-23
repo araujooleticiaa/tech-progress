@@ -561,6 +561,7 @@ const CHART_WEEKS=12, HEAT_WEEKS=16;
 // Solo English is minutes (fitness_log kind='solo'); an old yes/no 'solo' mark in habit_logs counts as 30 min.
 let data={};
 let weekOffset=0;
+let dataLoaded=false; // true after the first successful load (so we never publish a level computed from empty data)
 let passiveRows={}; // date -> time_entries rows (Passive study)
 let timer=null;      // running timer {act,start,desc,tag} (fitness_log kind 'timer_active')
 let sessions={};     // date -> [{a,s,e,min}] timed treadmill / solo blocks (kind 'session')
@@ -576,7 +577,7 @@ async function loadAll(){
       sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
-      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan','conv','sick','p365_done']),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan','conv','sick','p365_done','tech_task']),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     const soloSet=new Set();
@@ -602,11 +603,13 @@ async function loadAll(){
       else if(r.kind==='passive_meta'){ try{ passiveMeta[r.cid.replace('pm-','')]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='toggl_hist') game.hist[r.label]=(+r.num1||0);
       else if(r.kind==='sick') game.sick.add(r.entry_date);
+      else if(r.kind==='tech_task' && r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.tech=(x.tech||0)+(+r.num1||0); } // tasks ticked in Tech › 180-day plan
       else if(r.kind==='p365_done') game.p365.add(r.cid);
       else if(r.kind==='conv' && r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.conv=true; x.convType=r.label||'Other'; }
       else if(r.kind==='plan' && r.cid===PLAN_CID){ try{ const pl=JSON.parse(r.label||'{}'); if(pl&&typeof pl==='object') planBlocks=pl; }catch(e){} }
     });
     passiveRows={}; (te.data||[]).forEach(r=>{ day(r.entry_date).passive+= (+r.minutes||0); (passiveRows[r.entry_date]=passiveRows[r.entry_date]||[]).push(r); });
+    dataLoaded=true;
     setSync('fa-cloud','Synced · '+new Date().toLocaleTimeString(),'var(--teal)');
   }catch(e){ console.warn('load failed',e); setSync('fa-triangle-exclamation','Could not sync — '+(e.message||e),'var(--amber)'); }
   renderAll();
@@ -700,7 +703,7 @@ function shiftWeek(n){ weekOffset=Math.max(-CUR_IDX,weekOffset+n); renderWeek();
 function weekTotals(mon){
   const t={tread:0,passive:0,treino:0,boxe:0,preply:0,solo:0,speak:0};
   weekDays(mon).forEach(d=>{ const x=data[d]; if(!x) return;
-    t.tread+=x.tread||0; t.passive+=x.passive||0; t.solo+=x.solo||0; t.speak+=x.speak||0;
+    t.tread+=x.tread||0; t.passive+=x.passive||0; t.solo+=(x.solo||0)+(x.tech||0); t.speak+=x.speak||0;
     ['treino','boxe','preply'].forEach(k=>{ if(x[k]) t[k]++; });
     if(x.conv) t.preply++; // free conversation counts for the Preply / Conversation goal
   });
@@ -710,7 +713,7 @@ function goalValue(g,t){ return g.unit==='h' ? t[g.id]/60 : t[g.id]; }
 // English is the priority: 60% of the score is English, 40% is body.
 function weekScore(t){ const part=a=>{const gs=GOALS.filter(g=>g.area===a); return gs.reduce((s,g)=>s+Math.min(1,goalValue(g,t)/g.goal),0)/gs.length;}; return 0.6*part('en')+0.4*part('body'); }
 function statusOf(p){ return p>=0.9?['g','life is good']:p>=0.7?['y','adjust']:['r','replan']; }
-function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+!!x.conv+((x.solo||0)>0)+((x.speak||0)>0); }
+function touched(d){ const x=data[d]; if(!x) return 0; return (x.tread>0)+(x.passive>0)+!!x.treino+!!x.boxe+!!x.preply+!!x.conv+((x.solo||0)+(x.tech||0)>0)+((x.speak||0)>0); }
 // Streak with shields: a day with 1h+ of solo English earns a 🛡️; a missed day uses one up instead of breaking the streak.
 function streakInfo(){
   let n=0, bank=0;
@@ -739,7 +742,7 @@ function renderCheckin(){
   const d=el.value, x=data[d]||{};
   document.getElementById('ciTread').innerHTML=`${fmtMin(x.tread)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
   document.getElementById('ciPassive').innerHTML=`${fmtMin(x.passive)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
-  document.getElementById('ciSolo').innerHTML=`${fmtMin(x.solo)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
+  document.getElementById('ciSolo').innerHTML=`${fmtMin((x.solo||0)+(x.tech||0))} <small>${d===TODAY?'today':shortDate(d)}${x.tech?` · ${x.tech} min from the Tech plan`:''}</small>`;
   document.getElementById('chips').innerHTML=TOGGLES.map(t=>`
     <div class="chip ${x[t.id]?'on':''}" onclick="${t.id==='conv'?'toggleConv()':`toggleHabit('${t.id}')`}">
       <i class="box fa-solid fa-check"></i><div>${t.name}<span class="sub">${t.id==='conv'&&x.conv?esc(x.convType||''):t.sub}</span></div>
@@ -872,10 +875,13 @@ const XP_PER_LEVEL=7500, MAX_LEVEL=12, B1_XP=XP_PER_LEVEL*MAX_LEVEL;
 function histXp(){ return Math.round((game.hist['English']||0)*3 + (game.hist['listen english']||0)); }
 function xpTotals(){
   let act=0, pas=0, preply=0;
-  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60; pas+=x.passive||0; if(x.preply) preply++; if(x.conv) preply++; }
+  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.tech||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60; pas+=x.passive||0; if(x.preply) preply++; if(x.conv) preply++; }
   const planXp=Math.round(act*3+pas) - 5000*r365().zeros.filter(z=>z.level>=3).length; // 3rd zero day: −5,000 XP
   return {xp:planXp+histXp(), planXp, act, pas, preply};
 }
+// The Tech page shows this level (fitness_log cid level-leticia), written only when it changes.
+let _pubLevel=null;
+async function publishLevel(lbl,xp){ if(!sb||!dataLoaded||_pubLevel===lbl) return; _pubLevel=lbl; await sb.from('fitness_log').upsert({cid:'level-'+PERSON,kind:'level',entry_date:TODAY,num1:xp,num2:null,label:lbl},{onConflict:'cid'}); }
 function cefr(xp){ return xp>=B1_XP?'B1':xp>=B1_XP*2/3?'B1−':xp>=B1_XP/3?'A2+':'A2'; }
 function lastWipe(){ const z=r365().zeros.filter(z=>z.level>=3); return z.length?z[z.length-1].d:null; }
 // Stars only count green weeks after the last wipe (3rd zero day).
@@ -894,6 +900,7 @@ function renderGame(){
 
   const {xp,planXp,act,pas,preply}=xpTotals(), lvl=Math.min(MAX_LEVEL,Math.floor(xp/XP_PER_LEVEL)+1);
   document.getElementById('gBadge').textContent=cefr(xp);
+  publishLevel(cefr(xp),xp);
   document.getElementById('gBar').style.width=Math.min(100,xp/B1_XP*100)+'%';
   document.getElementById('gXp').textContent=xp.toLocaleString('en');
   const hE=game.hist['English']||0, hL=game.hist['listen english']||0;
@@ -954,7 +961,7 @@ async function claimReward(cid){
 //  sick day: 1 per quarter, declared on the day, still needs 10 min of active English.
 const START_365='2026-12-23', BASE_MIN=30;
 function journalMin(d){ return Math.min(30, Math.round(game.journal.filter(j=>j.date===d).reduce((a,j)=>a+j.words,0)/6)); } // ~6 words a minute
-function activeMin(d){ const x=data[d]||{}; return Math.round((x.solo||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60+journalMin(d)); }
+function activeMin(d){ const x=data[d]||{}; return Math.round((x.solo||0)+(x.tech||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60+journalMin(d)); }
 function anyEnglish(d){ const x=data[d]||{}; return activeMin(d)>0 || (x.passive||0)>0; }
 const PEN={
   1:{title:'1st zero day', tasks:[['auto','Recovery day: 60 min of active English the next day'],['t','7 days without Instagram'],['t','Record a 3-min audio in English: why I failed and what I change']]},
@@ -1379,7 +1386,7 @@ function renderPassiveReport(days){
 const CATS=[
   {id:'tread',  name:'Treadmill',      color:'#5b8cff', min:x=>x.tread||0,        n:x=>(x.tread||0)>0},
   {id:'passive',name:'Passive English',color:'#28d9b0', min:x=>x.passive||0,      n:x=>(x.passive||0)>0},
-  {id:'solo',   name:'Solo English',   color:'#ffb43d', min:x=>x.solo||0,         n:x=>(x.solo||0)>0},
+  {id:'solo',   name:'Solo English',   color:'#ffb43d', min:x=>(x.solo||0)+(x.tech||0), n:x=>(x.solo||0)+(x.tech||0)>0},
   {id:'preply', name:'Preply class',   color:'#7c5bff', min:x=>x.preply?50:0,     n:x=>!!x.preply},
   {id:'conv',   name:'Conversation',   color:'#b39cff', min:x=>x.conv?CONV_MIN:0,  n:x=>!!x.conv},
   {id:'treino', name:'Gym',            color:'#ff5b9c', min:x=>x.treino?45:0,     n:x=>!!x.treino},

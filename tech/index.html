@@ -863,9 +863,22 @@ function nextDayIdx(wi){
   for(let di=0;di<ds.length;di++){ if(!isDayResolved(wi,di)) return di; }
   return 0;
 }
+// ===== Sync with Weekly Goals: every English task you tick adds its minutes as active English for TODAY =====
+// Stored in fitness_log, kind 'tech_task', one row per task (cid tt-<task key>); unticking removes it.
+// Tasks marked as tech / job (not English) and "Background listening" (passive) are not counted.
+function taskMinutes(t){ if(!t||t.track) return 0; const m=/(\d+)\s*min/.exec(t.time||''); if(m) return +m[1]; const h=/(\d+)\s*h\b/.exec(t.time||''); return h? +h[1]*60 : 0; }
+function todayLocal(){ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+async function syncTechTask(k,minutes,on,title){
+  if(!sb||!minutes) return;
+  const cid='tt-'+k;
+  const r = on ? await sb.from('fitness_log').upsert({cid,kind:'tech_task',entry_date:todayLocal(),num1:minutes,num2:null,label:String(title||'').slice(0,120)},{onConflict:'cid'})
+               : await sb.from('fitness_log').delete().eq('cid',cid);
+  if(r.error) console.warn('goals sync failed',r.error);
+}
 function toggleMin(i){
   const k=minKey(weekIdx,i);
   if(done.has(k))done.delete(k);else done.add(k);
+  syncTechTask(k,20,done.has(k),'20-min minimum (listening + Anki)');
   done.delete(skipKey(weekIdx,i)); // finishing clears a skip
   localStorage.setItem(DONE_KEY,JSON.stringify([...done]));
   renderTabs();renderTasks();updateXP();updateProgress();saveToCloud();
@@ -878,7 +891,8 @@ function toggleSkip(i){
   renderWeek();saveToCloud();
 }
 
-let studyDay=0, liveWeek=0, levelPlain='A1→A2';
+let studyDay=0, liveWeek=0, levelPlain='A2', goalsLevel=null;
+async function loadGoalsLevel(){ if(!sb) return; const r=await sb.from('fitness_log').select('label').eq('cid','level-leticia').maybeSingle(); if(r.data&&r.data.label){ goalsLevel=r.data.label; try{ updateProgress(); }catch(e){} } }
 function levelPair(d){
   const b=[[21,'A1','A2'],[42,'A2',''],[63,'A2','B1'],[90,'B1',''],[120,'B1','B2'],[150,'B2',''],[180,'B2','C1']];
   for(const x of b)if(d<=x[0])return[x[1],x[2]];
@@ -898,9 +912,9 @@ function updateProgress(){
   const rp=PHASES[WEEKS[liveWeek].ph-1];
   document.getElementById('realPhase').textContent='Phase '+rp.n;
   document.getElementById('realPhaseName').textContent=rp.nome;
-  const[la,lz]=levelPair(dd);
-  levelPlain=lz?`${la}→${lz}`:la;
-  document.getElementById('levelVal').innerHTML=lz?`${la}<i class="fa-solid fa-arrow-right-long" style="font-size:13px;margin:0 5px;color:var(--text-3)"></i>${lz}`:la;
+  // Level = what Weekly Goals measured (XP from what you actually did + tests), not the calendar.
+  levelPlain = goalsLevel || 'A2';
+  document.getElementById('levelVal').innerHTML = levelPlain + `<span style="font-size:11px;color:var(--text-3);font-weight:500;margin-left:6px">from Weekly Goals</span>`;
   renderPhase();
   renderAssess();
   renderMakeup();
@@ -1132,6 +1146,7 @@ function navWeek(dir){
 function toggle(i){
   const k=key(cur,i);
   if(done.has(k))done.delete(k);else done.add(k);
+  { const t=(DAYS[cur]&&DAYS[cur].tasks||[])[i]; syncTechTask(k,taskMinutes(t),done.has(k),t&&t.title); }
   done.delete(skipKey(weekIdx,cur)); // starting a skipped day clears the skip (you came back to do it)
   localStorage.setItem(DONE_KEY,JSON.stringify([...done]));
   renderTabs();renderTasks();updateXP();updateProgress();saveToCloud();
@@ -1637,7 +1652,7 @@ async function clSave(){
   }catch(e){ console.warn('comprehension save failed',e); if(msg)msg.innerHTML='<span style="color:var(--pink)">Failed to save. Does the "comprehension_log" table exist?</span>'; }
 }
 
-clLoad(); // Focus time moved to goals/ (passive English check-in)
+clLoad(); loadGoalsLevel(); // Focus time moved to goals/ (passive English check-in)
 
 function ask(txt){
   if(typeof sendPrompt==='function'){sendPrompt(txt)}
@@ -1647,7 +1662,7 @@ function ask(txt){
 // ===================== EXERCISES (prompt library) =====================
 let exVideo = localStorage.getItem('ex_video') || '';
 function exSaveVideo(){ exVideo=document.getElementById('exVideo').value.trim(); localStorage.setItem('ex_video',exVideo); }
-function exLevel(){ return levelPlain||'A1→A2'; }
+function exLevel(){ return levelPlain||'A2'; }
 function exQLang(){ return /A1|A2/.test(exLevel()) ? 'Portuguese' : 'English'; }
 function exVid(){ return exVideo || '[paste the video link in the "Today\'s video" field above]'; }
 function exWeekFoco(){ return (WEEKS[weekIdx]&&WEEKS[weekIdx].foco)||'this week\'s focus'; }
@@ -1788,7 +1803,7 @@ function openModal(type,extra){
       <div class="hm-legend"><span class="hm-cell hm-done"></span> done <span class="hm-cell hm-skip"></span> skipped <span class="hm-cell hm-next"></span> next <span class="hm-cell hm-empty"></span> to do</div>
     </div>
     <ul class="m-list">
-      <li><i class="fa-solid fa-signal"></i><div><b>Current level: ${levelPlain}</b><small>Advances automatically each phase (up to B2 → C1 by day 180)</small></div></li>
+      <li><i class="fa-solid fa-signal"></i><div><b>Current level: ${levelPlain}</b><small>Measured in Weekly Goals from what you actually do (XP) and your tests — it no longer moves with the calendar</small></div></li>
       <li><i class="fa-solid fa-bullseye"></i><div><b>Phase ${P.n}: ${P.nome}</b><small>${P.n===1?'Understand 60% of a technical meeting':P.n===2?'Converse without hesitation':'Pass a technical interview in English'}</small></div></li>
       <li><i class="fa-solid fa-flag-checkered"></i><div><b>Next milestone: Day ${nextMs[0]}</b><small>${nextMs[1]}</small></div></li>
       <li><i class="fa-solid fa-forward"></i><div><b>Owed days: ${skippedCount()}</b><small>Skipped days you still owe — part of the 180. Go back with the arrows (or "Do a makeup day") and start their tasks to clear them</small></div></li>
