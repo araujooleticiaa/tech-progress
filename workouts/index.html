@@ -97,11 +97,41 @@ select{background:var(--bg-2);border:1px solid var(--border-glow);color:var(--te
 .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:.6rem}
 .st{background:var(--bg-2);border:1px solid var(--border);border-radius:11px;padding:8px 10px}
 .st b{font-size:16px;font-family:'JetBrains Mono',monospace}.st span{display:block;font-size:11px;color:var(--text-3)}
-details{border:1px solid var(--border);border-radius:12px;padding:.7rem 1rem;margin-bottom:.6rem;background:rgba(18,24,38,.5)}
-details summary{cursor:pointer;font-weight:700;font-size:14px}
-details .pl{margin-top:.7rem;display:grid;gap:5px}
-details .pl div{font-size:13px;color:var(--text-2);display:flex;gap:9px}
-details .pl div b{color:var(--text);font-weight:600}
+.ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.ptab{background:var(--bg-2);border:1px solid var(--border);border-radius:11px;padding:7px 11px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:74px;transition:all .2s;color:var(--text-2)}
+.ptab:hover{border-color:var(--border-strong)}
+.ptab .d{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3)}
+.ptab .x{font-size:12.5px;font-weight:700}
+.ptab.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 12%,var(--bg-2));color:var(--text)}
+.ptab.on .d{color:var(--pc)}
+.phead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:1rem}
+.phead .ic{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:19px;background:color-mix(in srgb,var(--pc) 16%,transparent);color:var(--pc)}
+.phead h3{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.phead .meta{font-size:12px;color:var(--text-3);margin-top:2px}
+.pblocks{display:grid;gap:10px}
+.pblk{border:1px solid var(--border);border-radius:14px;background:rgba(18,24,38,.6);overflow:hidden}
+.pblk.bi{border-color:color-mix(in srgb,var(--pc) 35%,var(--border))}
+.pblk .bl{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:7px 14px;color:var(--pc);background:color-mix(in srgb,var(--pc) 9%,transparent);border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center}
+.pblk .bl span{color:var(--text-3);font-weight:600;letter-spacing:0;text-transform:none}
+.pex{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:11px 14px}
+.pex+.pex{border-top:1px dashed var(--border)}
+.pex .num{width:30px;height:30px;border-radius:9px;background:var(--card-2);border:1px solid var(--border-glow);display:flex;align-items:center;justify-content:center;font:700 11.5px 'JetBrains Mono',monospace;color:var(--text-2)}
+.pex .nm{font-weight:650;font-size:14px}
+.pex .nt{font-size:11.5px;color:var(--text-3);margin-top:2px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.cp{font:600 11.5px 'JetBrains Mono',monospace;padding:4px 8px;border-radius:7px;background:var(--bg-2);border:1px solid var(--border);color:var(--text-2);white-space:nowrap}
+.cp.main{color:var(--text);border-color:var(--border-glow)}
+.cp i{margin-right:4px;color:var(--text-3)}
+.circ{padding:12px 14px;display:grid;gap:7px}
+.circ .it{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.circ .it b{width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--pc) 15%,transparent);color:var(--pc);display:flex;align-items:center;justify-content:center;font:700 11px 'JetBrains Mono',monospace;flex-shrink:0}
+.pempty{border:1px dashed var(--border-glow);border-radius:14px;padding:1.4rem;text-align:center;color:var(--text-2);font-size:13.5px;line-height:1.6}
+.pempty i{font-size:26px;color:var(--pc);display:block;margin-bottom:.5rem}
+.rgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:1.1rem}
+.rc{background:var(--bg-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--text-2);line-height:1.5}
+.rc b{display:flex;align-items:center;gap:7px;color:var(--text);font-size:13px;margin-bottom:3px}
+.rc b i{color:var(--amber)}
+@media(max-width:640px){.pex{grid-template-columns:30px 1fr}.pex .chips{grid-column:2;justify-content:flex-start}.rgrid{grid-template-columns:1fr}.ptab{min-width:0;flex:1 1 22%}}
 .rules li{font-size:13px;color:var(--text-2);margin:0 0 6px 18px;line-height:1.5}
 .rules li b{color:var(--text)}
 #restBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%) translateY(140%);transition:transform .3s;background:linear-gradient(135deg,#1c2436,#232d45);border:1px solid var(--border-strong);border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:12px;z-index:40;box-shadow:0 18px 50px rgba(0,0,0,.6)}
@@ -179,14 +209,14 @@ details .pl div b{color:var(--text);font-weight:600}
   <div class="card">
     <h2><i class="fa-solid fa-book"></i> The program</h2>
     <div id="program"></div>
-    <ul class="rules" style="margin-top:.9rem">
-      <li><b>RPE (effort scale):</b> 10 = nothing left · 9 = no more reps · 8 = 1–2 reps left · 7 = 2+ reps left · 6 = 3–4 left.</li>
-      <li><b>Progression:</b> if you hit every rep of every set at RPE ≤ target (or ≤ 8), add weight next time: +5 kg squat / deadlift / hip thrust, +2.5 kg everything else. The page suggests the weight for you.</li>
-      <li><b>Bi-sets (2a → 2b):</b> do 2a, go straight to 2b, then rest. That is how it fits in 40–45 min.</li>
-      <li><b>Every 6 weeks</b> the exercises switch to a variant block, so you don't stall.</li>
-      <li><b>Low-impact on purpose:</b> at 100 kg, no box jumps, no lateral jumps and no jump squats. Burpees can be step-back burpees. Rope or rower: if your shins complain, swap the rope for rower.</li>
-      <li><b>8 km ramp:</b> 6 km/day in week 1, 7 km in week 2, 8 km from week 3. Sunday is an easy pace.</li>
-    </ul>
+    <div class="rgrid">
+      <div class="rc"><b><i class="fa-solid fa-gauge-high"></i> RPE · effort scale</b>10 = nothing left · 9 = no more reps · 8 = 1–2 reps left · 7 = 2+ left · 6 = 3–4 left.</div>
+      <div class="rc"><b><i class="fa-solid fa-arrow-trend-up"></i> Progression</b>All reps done at RPE ≤ 8? Next time +5 kg on squat, deadlift and hip thrust, +2.5 kg on the rest. The page suggests it.</div>
+      <div class="rc"><b><i class="fa-solid fa-link"></i> Bi-sets</b>Do the first exercise, go straight to the second, then rest. That's how it fits in 40–45 min.</div>
+      <div class="rc"><b><i class="fa-solid fa-shuffle"></i> Every 6 weeks</b>Exercises switch to a variant block so you don't stall.</div>
+      <div class="rc"><b><i class="fa-solid fa-shield-heart"></i> Low impact</b>No jumps at 100 kg. Burpees can be step-back. Shins complaining? Swap the rope for the rower.</div>
+      <div class="rc"><b><i class="fa-solid fa-person-walking"></i> 8 km ramp</b>6 km/day in week 1, 7 km in week 2, 8 km from week 3. Sunday at an easy pace.</div>
+    </div>
   </div>
 </div>
 
@@ -284,7 +314,7 @@ const PLAN={
     {k:'pushpress',g:'2a',n:'Push press com barra',t:'load',reps:[8,8,6,6],rest:0,inc:2.5},
     {k:'cablerow1',g:'2b',n:'Remada unilateral na polia baixa',t:'load',reps:[12,12,12,12],rest:60,inc:2.5,m:'12 por lado'},
     {k:'emom',g:'3',n:'EMOM 16 min · 4 voltas',t:'rounds',n_r:4,items:['Min 1 · Remo 14 cal','Min 2 · 15 swings com halter','Min 3 · 10 burpees','Min 4 · 10 thrusters com halteres'],m:'Um exercício por minuto'}]},
- S:{1:[{k:'fight',g:'1',n:'Circuito de luta · 5 voltas',t:'rounds',n_r:5,items:['Remo 300 m','Corda 1 min forte (ou 1 min de remo)','10 sprawls','10 entradas de double leg','20 agachamentos','10 burpees (sem salto se precisar)'],m:'Tudo em sequência · 90s de descanso entre as voltas'},
+ S:{1:[{k:'fight',g:'1',n:'Circuito de luta · 5 voltas',t:'rounds',n_r:5,items:['Remo 300 m','Corda 1 min forte (ou 1 min de remo)','10 sprawls','30s de socos rápidos (shadow boxing forte)','20 agachamentos','10 burpees (sem salto se precisar)'],m:'Tudo em sequência · 90s de descanso entre as voltas'},
     {k:'plank',g:'2',n:'Prancha',t:'time',reps:[45,45],rest:60}]}
 };
 PLAN.S[2]=PLAN.S[1];
@@ -550,17 +580,39 @@ function renderPullGoal(){
   ];
   document.getElementById('pullGoal').innerHTML=steps.map(s=>`<div class="pg ${s[1]?'on':''}"><b>${s[1]?'✓ ':''}${s[0]}</b>${s[2]}</div>`).join('');
 }
+let progTab=null;
+const TCOL={A:'#5b8cff',B:'#a68bff',C:'#ff5b9c',S:'#ffb43d',BOX:'#ff5b6e',REST:'#28d9b0'};
+const TICO={A:'fa-dumbbell',B:'fa-dumbbell',C:'fa-fire',S:'fa-bolt',BOX:'fa-hand-fist',REST:'fa-bed'};
+function exChips(e){
+  if(e.t==='check') return `<span class="cp main">${e.m||''}</span>`;
+  const sets = e.t==='time' ? `${e.reps.length} × ${e.reps[0]}s` : e.t==='reps' ? `${e.reps.length} × ${e.reps[0]||'max'}` : `${e.reps.length} × ${[...new Set(e.reps)].length===1?e.reps[0]:e.reps.join('-')}`;
+  let h=`<span class="cp main">${sets}</span>`;
+  if(e.rpe) h+=`<span class="cp"><i class="fa-solid fa-gauge-high"></i>${e.rpe.join('-')}</span>`;
+  h+= e.rest?`<span class="cp"><i class="fa-regular fa-clock"></i>${e.rest}s</span>`:`<span class="cp"><i class="fa-solid fa-arrow-down"></i>no rest</span>`;
+  return h;
+}
 function renderProgram(){
-  const b=blockOf(selDate>=PROG_START?selDate:PROG_START);
+  const ref=selDate>=PROG_START?selDate:PROG_START, b=blockOf(ref);
   const order=[['A','Mon'],['BOX','Tue'],['B','Wed'],['BOX','Thu'],['C','Fri'],['S','Sat'],['REST','Sun']];
-  document.getElementById('program').innerHTML=order.map(([t,dn])=>{
-    const T=TYPE[t]; const list=planFor(t,PROG_START>selDate?PROG_START:selDate);
-    const body = list.length ? list.map(e=>{
-      const desc = e.t==='rounds' ? e.items.join(' · ') : e.t==='check' ? (e.m||'') : e.t==='time' ? `${e.reps.length} × ${e.reps[0]}s` : e.t==='reps' ? `${e.reps.length} × ${e.reps[0]||'max'}` : `${e.reps.length} × ${e.reps.join('-')}${e.rpe?' · RPE '+e.rpe.join('-'):''}`;
-      return `<div><span class="grp">${e.g}</span><span><b>${e.n}</b> — ${desc}</span></div>`; }).join('')
-      : `<div>${t==='BOX'?'Boxing session with Broca + 8 km walk.':'Rest. Only the 8 km at an easy pace.'}</div>`;
-    return `<details><summary>${dn} · <span class="t${t}" style="padding:2px 7px;border-radius:6px;font-size:12px">${T.tag}</span> ${T.name} <span class="muted" style="font-weight:500">${T.min}</span></summary><div class="pl">${body}</div></details>`;
-  }).join('')+`<div class="muted" style="margin-top:.5rem">Showing block ${b}.</div>`;
+  if(progTab==null) progTab=wdIdx(selDate);
+  const [t]=order[progTab], T=TYPE[t], col=TCOL[t];
+  const tabs=order.map(([tt,dn],i)=>`<div class="ptab ${i===progTab?'on':''}" style="--pc:${TCOL[tt]}" onclick="progTab=${i};renderProgram()"><span class="d">${dn}</span><span class="x">${tt==='BOX'?'Boxing':tt==='REST'?'Rest':tt==='S'?'HIIT':'Strength '+tt}</span></div>`).join('');
+  const list=planFor(t,ref);
+  let body='';
+  if(!list.length){
+    body=`<div class="pempty" style="--pc:${col}"><i class="fa-solid ${TICO[t]}"></i>${t==='BOX'?'Boxing with Broca, 06:00–07:00.<br>Plus the 8 km walk, easy pace.':'Real rest day.<br>Only the 8 km at a conversational pace.'}</div>`;
+  } else {
+    const groups=[]; list.forEach(e=>{ const n=e.g.replace(/[a-z]/g,''); let g=groups.find(x=>x.n===n); if(!g){ g={n,items:[]}; groups.push(g); } g.items.push(e); });
+    body='<div class="pblocks">'+groups.map(g=>{
+      const bi=g.items.length>1, e0=g.items[0];
+      if(e0.t==='rounds') return `<div class="pblk bi"><div class="bl"><i class="fa-solid fa-rotate"></i> ${e0.n} <span>· ${e0.m||''}</span></div><div class="circ">${e0.items.map((x,i)=>`<div class="it"><b>${i+1}</b>${x}</div>`).join('')}</div></div>`;
+      const lbl = g.n==='0' ? '<div class="bl"><i class="fa-solid fa-person-running"></i> Warm-up</div>' : bi ? `<div class="bl"><i class="fa-solid fa-link"></i> Bi-set <span>· do both back to back, then rest</span></div>` : '';
+      return `<div class="pblk ${bi?'bi':''}">${lbl}${g.items.map(e=>`<div class="pex"><div class="num">${e.g}</div><div><div class="nm">${e.n}</div>${e.m&&e.t!=='check'?`<div class="nt">${e.m}</div>`:''}</div><div class="chips">${exChips(e)}</div></div>`).join('')}</div>`;
+    }).join('')+'</div>';
+  }
+  document.getElementById('program').innerHTML=`<div class="ptabs">${tabs}</div>
+    <div class="phead" style="--pc:${col}"><div class="ic"><i class="fa-solid ${TICO[t]}"></i></div><div><h3>${T.name}</h3><div class="meta">${T.tag}${T.min?' · '+T.min:''}${list.length?' · block '+b+' of the exercises':''}</div></div></div>
+    <div style="--pc:${col}">${body}</div>`;
 }
 function renderAll(){ renderWeek(); renderDay(); renderWalk(); renderChartOptions(); renderChart(); renderPullGoal(); renderProgram(); }
 function selectDay(d){ selDate=d; renderAll(); }
