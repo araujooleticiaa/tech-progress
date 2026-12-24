@@ -577,7 +577,7 @@ async function loadAll(){
       sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
-      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan','conv','sick','p365_done','tech_task']),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan','conv','sick','p365_done','tech_task','workout']),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     const soloSet=new Set();
@@ -603,6 +603,7 @@ async function loadAll(){
       else if(r.kind==='passive_meta'){ try{ passiveMeta[r.cid.replace('pm-','')]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='toggl_hist') game.hist[r.label]=(+r.num1||0);
       else if(r.kind==='sick') game.sick.add(r.entry_date);
+      else if(r.kind==='workout' && +r.num2===1){ const x=day(r.entry_date); x.gymMin=+r.num1||0; try{ const j=JSON.parse(r.label||'{}'); if(j.s&&j.e&&['A','B','C'].includes(j.t)) (sessions[r.entry_date]=sessions[r.entry_date]||[]).push({a:'treino',s:j.s,e:j.e,min:x.gymMin}); }catch(e){} } // finished in Workouts (timer minutes)
       else if(r.kind==='tech_task' && r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.tech=(x.tech||0)+(+r.num1||0); } // tasks ticked in Tech › 180-day plan
       else if(r.kind==='p365_done') game.p365.add(r.cid);
       else if(r.kind==='conv' && r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.conv=true; x.convType=r.label||'Other'; }
@@ -1223,7 +1224,7 @@ const DEFAULT_PLAN={
   5:[['tread','Treadmill','08:00','10:00'],['solo','Solo','12:15','12:45']],
   6:[['tread','Treadmill','08:00','10:00'],['solo','Solo','12:15','12:45']],
 };
-const DONE_COLORS={tread:'#5b8cff',passive:'#28d9b0',solo:'#ffb43d'};
+const DONE_COLORS={tread:'#5b8cff',passive:'#28d9b0',solo:'#ffb43d',treino:'#ff5b9c'};
 function yOf(hmStr){ const m=hmToMin(hmStr); return Math.max(0,Math.min((CAL_END-CAL_START)*60,m-CAL_START*60))*CAL_PX/60; }
 function blockStyle(s,e){ const top=yOf(s), h=Math.max(12,yOf(e)-top); return `top:${top}px;height:${h}px`; }
 // The plan is editable and saved in fitness_log (kind 'plan', cid plan-leticia, label = JSON). Until edited, DEFAULT_PLAN is used.
@@ -1254,7 +1255,7 @@ function renderCal(){
     // done blocks with real times
     const done=[
       ...prow.filter(r=>r.start_time&&r.end_time).map(r=>{ const m=passiveMeta[r.id]||{}; return `<div class="blk done" style="${blockStyle(r.start_time,r.end_time)};background:${DONE_COLORS.passive}" title="Passive ${r.start_time}–${r.end_time}${m.desc?' · '+esc(m.desc):''}">🎧 ${m.desc?esc(m.desc):hhmm(r.minutes)}</div>`; }),
-      ...sess.map(b=>`<div class="blk done" style="${blockStyle(b.s,b.e)};background:${DONE_COLORS[b.a]||'#888'}" title="${b.a} ${b.s}–${b.e}">${b.a==='tread'?'🚶':'📖'} ${hhmm(b.min)}</div>`),
+      ...sess.map(b=>`<div class="blk done" style="${blockStyle(b.s,b.e)};background:${DONE_COLORS[b.a]||'#888'}" title="${b.a} ${b.s}–${b.e}">${b.a==='tread'?'🚶':b.a==='treino'?'🏋️':'📖'} ${hhmm(b.min)}</div>`),
     ].join('');
     // minutes without a time (added with +30m)
     const timedT=sess.filter(b=>b.a==='tread').reduce((a,b)=>a+b.min,0), timedS=sess.filter(b=>b.a==='solo').reduce((a,b)=>a+b.min,0);
@@ -1389,7 +1390,7 @@ const CATS=[
   {id:'solo',   name:'Solo English',   color:'#ffb43d', min:x=>(x.solo||0)+(x.tech||0), n:x=>(x.solo||0)+(x.tech||0)>0},
   {id:'preply', name:'Preply class',   color:'#7c5bff', min:x=>x.preply?50:0,     n:x=>!!x.preply},
   {id:'conv',   name:'Conversation',   color:'#b39cff', min:x=>x.conv?CONV_MIN:0,  n:x=>!!x.conv},
-  {id:'treino', name:'Gym',            color:'#ff5b9c', min:x=>x.treino?45:0,     n:x=>!!x.treino},
+  {id:'treino', name:'Gym',            color:'#ff5b9c', min:x=>x.treino?(x.gymMin||45):0,     n:x=>!!x.treino},
   {id:'boxe',   name:'Boxing',         color:'#ff7a45', min:x=>x.boxe?60:0,       n:x=>!!x.boxe},
   {id:'speak',  name:'Speaking',       color:'#ff8fb8', min:x=>(x.speakSec||0)/60, n:x=>(x.speakSec||0)>0},
 ];

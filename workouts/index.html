@@ -86,6 +86,8 @@ select{background:var(--bg-2);border:1px solid var(--border-glow);color:var(--te
 .row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .inl{background:var(--bg-2);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px 9px;font-size:13.5px;width:90px;font-family:'JetBrains Mono',monospace;text-align:center}
 .finish{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.clock{display:inline-flex;align-items:center;gap:8px;background:rgba(91,140,255,.12);border:1px solid rgba(91,140,255,.35);border-radius:11px;padding:6px 12px;color:var(--accent)}
+.clock b{font:700 20px 'JetBrains Mono',monospace;color:var(--text)}
 .badge-done{color:var(--green);font-weight:700;font-size:13px;display:inline-flex;gap:6px;align-items:center}
 .walk{display:grid;grid-template-columns:auto 1fr;gap:1.2rem;align-items:center}
 .ring{width:118px;height:118px;position:relative}
@@ -368,7 +370,14 @@ async function setHabit(person,id,d,on){
 }
 function W(d){ if(!wos[d]) wos[d]={t:typeFor(d),ex:{},rounds:{},min:0,done:false}; if(!wos[d].ex) wos[d].ex={}; if(!wos[d].rounds) wos[d].rounds={}; return wos[d]; }
 function S(d,k,i){ const w=W(d); if(!w.ex[k]) w.ex[k]=[]; if(!w.ex[k][i]) w.ex[k][i]={}; return w.ex[k][i]; }
-function touchStart(d){ const w=W(d); if(!w.start && d===TODAY) w.start=Date.now(); w.t=typeFor(d); }
+function touchStart(d){ const w=W(d); w.t=typeFor(d); }
+function hhmmNow(ms){ const x=new Date(ms); return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0'); }
+// Workout stopwatch: start is saved with the session, so it keeps running after a reload or on another device.
+let clockIv=null;
+function timerStart(){ const d=selDate, w=W(d); w.t=typeFor(d); w.start=Date.now(); w.done=false; clearTimeout(saveTimer); saveWo(d); renderDay(); renderWeek(); }
+function timerCancel(){ const d=selDate, w=W(d); w.start=null; clearTimeout(saveTimer); saveWo(d); renderDay(); }
+function fmtClock(ms){ const t=Math.max(0,Math.floor(ms/1000)), h=Math.floor(t/3600), m=Math.floor(t%3600/60), sc=t%60; return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(sc).padStart(2,'0'); }
+function clockTick(){ const w=wos[selDate]; document.querySelectorAll('.woClock').forEach(el=>{ el.textContent = w&&w.start ? fmtClock(Date.now()-w.start) : ''; }); }
 
 function setVal(k,i,f,v){
   const d=selDate; touchStart(d);
@@ -394,7 +403,8 @@ function setMin(v){ const d=selDate; W(d).min=+v||0; queueSave(d); renderWeek();
 async function finishWo(){
   const d=selDate, w=W(d), t=typeFor(d);
   w.t=t; w.done=!w.done;
-  if(w.done && !w.min){ w.min = w.start ? Math.max(1,Math.round((Date.now()-w.start)/60000)) : ({A:45,B:45,C:45,S:40}[t]||45); }
+  if(w.done && w.start){ const now=Date.now(); w.min=Math.max(1,Math.round((now-w.start)/60000)); w.s=hhmmNow(w.start); w.e=hhmmNow(now); w.start=null; }
+  else if(w.done && !w.min){ w.min=({A:45,B:45,C:45,S:40}[t]||45); }
   clearTimeout(saveTimer); await saveWo(d);
   if(t==='A'||t==='B'||t==='C'){ H(d).treino=w.done; await setHabit(PERSON,'treino',d,w.done); }
   renderAll();
@@ -500,7 +510,7 @@ function typeSelect(t){
 }
 function renderDay(){
   const d=selDate, t=typeFor(d), T=TYPE[t], el=document.getElementById('dayCard');
-  const head=`<div class="dayhead"><span class="tag t${t}">${T.tag}</span><h3>${T.name}</h3><span class="muted">${T.min}</span><span class="sp"></span>${typeSelect(t)}</div>
+  const head=`<div class="dayhead"><span class="tag t${t}">${T.tag}</span><h3>${T.name}</h3><span class="muted">${T.min}</span><span class="sp"></span>${wos[d]&&wos[d].start&&!wos[d].done?`<span class="tag tA"><i class="fa-solid fa-circle" style="font-size:8px;color:var(--red)"></i> <span class="woClock"></span></span>`:''}${typeSelect(t)}</div>
     <div class="muted" style="margin:-.5rem 0 1rem">${fmtDate(d)}${d===TODAY?' · today':''}</div>`;
   if(t==='BOX'){
     const on=!!(habits[d]||{}).boxe;
@@ -516,9 +526,17 @@ function renderDay(){
   const list=planFor(t,d);
   const done=!!w.done;
   el.innerHTML=head+list.map(ex=>exHtml(ex,d)).join('')+
-    `<div class="finish"><span class="muted">Minutes</span><input class="inl" type="number" placeholder="${w.start&&!done?'auto':'min'}" value="${w.min||''}" onchange="setMin(this.value)">
-     <button class="btn ${done?'':'go'}" onclick="finishWo()">${done?'<i class="fa-solid fa-rotate-left"></i> Reopen':'<i class="fa-solid fa-flag-checkered"></i> Finish workout'}</button>
-     ${done?`<span class="badge-done"><i class="fa-solid fa-circle-check"></i> Done${['A','B','C'].includes(t)?' · counts as Gym in Weekly Goals':''}</span>`:''}</div>`;
+    `<div class="finish">${ w.start&&!done
+       ? `<span class="clock"><i class="fa-solid fa-stopwatch"></i> <b class="woClock">${fmtClock(Date.now()-w.start)}</b></span>
+          <button class="btn go" onclick="finishWo()"><i class="fa-solid fa-flag-checkered"></i> Stop &amp; finish</button>
+          <button class="btn sm" onclick="timerCancel()">Cancel timer</button>`
+       : done
+       ? `<span class="muted">Minutes</span><input class="inl" type="number" value="${w.min||''}" onchange="setMin(this.value)">
+          <button class="btn" onclick="finishWo()"><i class="fa-solid fa-rotate-left"></i> Reopen</button>
+          <span class="badge-done"><i class="fa-solid fa-circle-check"></i> Done · ${w.min||0} min${w.s?' ('+w.s+'–'+w.e+')':''}${['A','B','C'].includes(t)?' · counts as Gym in Weekly Goals':''}</span>`
+       : `<button class="btn pri" onclick="timerStart()"><i class="fa-solid fa-play"></i> Start timer</button>
+          <span class="muted">or type</span><input class="inl" type="number" placeholder="min" value="${w.min||''}" onchange="setMin(this.value)">
+          <button class="btn go" onclick="finishWo()"><i class="fa-solid fa-flag-checkered"></i> Finish workout</button>` }</div>`;
 }
 function renderWalk(){
   const d=selDate, km=walks[d]||0, tg=walkTargetFor(d), p=Math.min(1,km/tg);
@@ -638,6 +656,7 @@ function restStop(){ clearInterval(restIv); clearTimeout(restIv); document.getEl
 
 renderAll();
 loadAll();
+clockIv=setInterval(clockTick,1000);
 </script>
 </body>
 </html>
