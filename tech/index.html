@@ -1740,7 +1740,7 @@ function renderTabs(){
     if(!techIdx(d).length) return '';
     const ok=dayComplete(i), sk=done.has(skipKey(weekIdx,i)), isNext=weekIdx===liveWeek&&i===nextDayIdx(weekIdx);
     const status=ok?'<i class="fa-solid fa-circle-check"></i> done':sk?'<i class="fa-solid fa-forward"></i> skip':`${d.techMin}m`;
-    return `<div class="day-tab${i===cur?' active':''}${isNext?' today':''}${ok?' complete':(sk?' skipped':'')}" onclick="pick(${i})"><b>${d.label}</b><span>${status}</span></div>`;
+    return `<div class="day-tab${i===cur?' active':''}${isNext?' today':''}${ok?' complete':(sk?' skipped':'')}" onclick="pick(${i})"><b>${d.label} <small style="font-weight:500;opacity:.7">${dayDate(weekIdx,i)}</small></b><span>${status}</span></div>`;
   }).join('');
 }
 function renderTasks(){
@@ -1768,6 +1768,22 @@ function renderNowCta(){
   el.innerHTML=`<div class="nc-main"><i class="fa-solid fa-play"></i><div><b>${onIt?'Next':'Continue'} · ${ds[ndi]?ds[ndi].label:'Mon'}, week ${nwi+1}</b><span>${pjEscapeSafe(techTopic(nwi).t)}</span></div></div><span class="nc-go">${onIt?'Go to tasks':'Jump here'} ↗</span>`;
 }
 
+
+// ===== Position follows the real calendar: week 1 = the week of Mon 21 Dec 2026 (the 365 challenge starts Wed 23 Dec) =====
+var PLAN_MON_Y=2026, PLAN_MON_M=11, PLAN_MON_D=21;
+function planPosToday(){ const t=new Date(); t.setHours(0,0,0,0); const m=new Date(PLAN_MON_Y,PLAN_MON_M,PLAN_MON_D); const n=Math.round((t-m)/864e5);
+  if(n<0) return [0,0]; if(n>=WEEKS.length*7) return [WEEKS.length-1,6]; return [Math.floor(n/7),n%7]; }
+function dayDate(wi,di){ const d=new Date(PLAN_MON_Y,PLAN_MON_M,PLAN_MON_D+wi*7+di); return d.getDate()+' '+d.toLocaleDateString('en-GB',{month:'short'}); }
+function curWeekIdx(){ return planPosToday()[0]; }
+function isTodayTab(wi,di){ const p=planPosToday(); return p[0]===wi&&p[1]===di; }
+function nextDayIdx(wi){
+  const ds=buildDays(wi), p=planPosToday(), from=(wi===p[0])?p[1]:0;
+  for(let di=from;di<ds.length;di++){ if(techIdx(ds[di]).length && !isDayResolved(wi,di)) return di; }
+  for(let di=0;di<ds.length;di++){ if(techIdx(ds[di]).length && !isDayResolved(wi,di)) return di; }
+  for(let di=from;di<ds.length;di++){ if(techIdx(ds[di]).length) return di; }
+  for(let di=0;di<ds.length;di++){ if(techIdx(ds[di]).length) return di; }
+  return 0;
+}
 weekIdx=curWeekIdx();
 cur=nextDayIdx(weekIdx);
 renderWeek();

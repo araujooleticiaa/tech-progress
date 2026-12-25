@@ -446,7 +446,7 @@ body{
   </div>
 
   <div class="sec-title"><i class="fa-solid fa-list-check"></i> Detailed study plan<span class="day-badge" id="dayTotal">60 min</span></div>
-  <p class="min-hint"><i class="fa-solid fa-battery-quarter"></i> <b>Busy day?</b> Do the <b>20-min minimum</b> (listening + Anki) and mark the day. Every task you tick counts as active English in Weekly Goals and in the 365 challenge.</p>
+  <p class="min-hint"><i class="fa-solid fa-battery-quarter"></i> <b>Busy day?</b> Do the <b>30-min minimum</b> (10 min listening with transcript + 10 min Anki + 10 min speaking out loud) and mark the day. That's exactly the daily minimum of the 365 challenge. Every task you tick counts as active English in Weekly Goals and in the 365 challenge.</p>
   <div class="day-tabs" id="dayTabs"></div>
   <div id="makeupBar"></div>
   <div class="tasks" id="taskList"></div>
@@ -1035,7 +1035,7 @@ async function syncTechTask(k,minutes,on,title){
 function toggleMin(i){
   const k=minKey(weekIdx,i);
   if(done.has(k))done.delete(k);else done.add(k);
-  syncTechTask(k,20,done.has(k),'20-min minimum (listening + Anki)');
+  syncTechTask(k,30,done.has(k),'30-min minimum (listening + Anki + speaking)');
   done.delete(skipKey(weekIdx,i)); // finishing clears a skip
   localStorage.setItem(DONE_KEY,JSON.stringify([...done]));
   renderTabs();renderTasks();updateXP();updateProgress();saveToCloud();
@@ -1104,7 +1104,7 @@ function renderNowCta(){
   const onIt=(weekIdx===nwi && cur===ndi);
   el.className='now-cta';
   el.innerHTML=`<div class="nc-main"><i class="fa-solid fa-play"></i>
-    <div><b>${onIt?'Today':'Continue'} · ${label}, week ${nwi+1} — day ${Math.min(TOTAL_DAYS,dayNum)}/${TOTAL_DAYS}</b>
+    <div><b>${onIt?'Today':'Continue'} · ${label}, week ${nwi+1} — day ${Math.max(1,Math.min(365,dayNum-2))} of the 365</b>
     <span>${pjEscapeSafe(WEEKS[nwi].t.replace(/<[^>]+>/g,''))}</span></div></div>
     <span class="nc-go">${onIt?'Go to tasks':'Jump here'} ↗</span>`;
 }
@@ -1259,7 +1259,7 @@ function renderTabs(){
       :sk?'<i class="fa-solid fa-forward"></i> skip'
       :`${mins}m${hasTech?' <span class="tabdot"></span>':''}`;
     return `<div class="day-tab${i===cur?' active':''}${isNext?' today':''}${ok?' complete':(sk?' skipped':'')}" onclick="pick(${i})">
-      <b>${d.label}</b><span>${status}</span>
+      <b>${d.label} <small style="font-weight:500;opacity:.7">${dayDate(weekIdx,i)}</small></b><span>${status}</span>
     </div>`;
   }).join('');
 }
@@ -1288,7 +1288,7 @@ function renderTasks(){
       </div>`
     : minLogged
     ? `<div class="day-done low"><i class="fa-solid fa-battery-quarter"></i>
-        <div><b>${d.label}: minimum logged</b><span>Low-energy day — streak protected (20 min: listening + Anki). <a onclick="toggleMin(${cur})">undo</a></span></div>
+        <div><b>${d.label}: minimum logged</b><span>Low-energy day — streak protected (30 min: listening + Anki + speaking · counts for the 365 challenge). <a onclick="toggleMin(${cur})">undo</a></span></div>
       </div>`
     : complete
     ? `<div class="day-done"><i class="fa-solid fa-circle-check"></i>
@@ -1298,7 +1298,7 @@ function renderTasks(){
         <div class="dp-bar"><i style="width:${Math.round(doneCount/total*100)}%"></i></div>
         <span>${doneCount} of ${total} tasks · ${total-doneCount} left to finish the day</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="min-btn" onclick="toggleMin(${cur})"><i class="fa-solid fa-battery-quarter"></i> Low-energy day? 20-min minimum</button>
+          ${isTodayTab(weekIdx,cur)?`<button class="min-btn" onclick="toggleMin(${cur})"><i class="fa-solid fa-battery-quarter"></i> Low-energy day? 30-min minimum</button>`:''}
           <button class="min-btn" onclick="toggleSkip(${cur})" style="background:rgba(94,104,132,.14);border-color:var(--border-strong);color:var(--text-2)"><i class="fa-solid fa-forward"></i> Skip this day (do it later)</button>
         </div>
       </div>`);
@@ -1694,6 +1694,15 @@ async function axUpdateCount(){
 axUpdateCount();
 
 migrateOldKeys();
+
+// ===== Position follows the real calendar: week 1 = the week of Mon 21 Dec 2026 (the 365 challenge starts Wed 23 Dec) =====
+var PLAN_MON_Y=2026, PLAN_MON_M=11, PLAN_MON_D=21;
+function planPosToday(){ const t=new Date(); t.setHours(0,0,0,0); const m=new Date(PLAN_MON_Y,PLAN_MON_M,PLAN_MON_D); const n=Math.round((t-m)/864e5);
+  if(n<0) return [0,0]; if(n>=WEEKS.length*7) return [WEEKS.length-1,6]; return [Math.floor(n/7),n%7]; }
+function dayDate(wi,di){ const d=new Date(PLAN_MON_Y,PLAN_MON_M,PLAN_MON_D+wi*7+di); return d.getDate()+' '+d.toLocaleDateString('en-GB',{month:'short'}); }
+function curWeekIdx(){ return planPosToday()[0]; }
+function isTodayTab(wi,di){ const p=planPosToday(); return p[0]===wi&&p[1]===di; }
+function nextDayIdx(wi){ const p=planPosToday(); return wi===p[0]?p[1]:0; }
 weekIdx=curWeekIdx();
 cur=nextDayIdx(weekIdx);
 renderWeek();
