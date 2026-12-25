@@ -246,6 +246,27 @@ textarea:focus{outline:none;border-color:var(--accent)}
 @media(max-width:900px){.rstats{grid-template-columns:repeat(2,1fr)}.rgrid{grid-template-columns:1fr}}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.checkin,.charts{grid-template-columns:1fr}.goal{grid-template-columns:120px 1fr 90px;}.goal .pill{display:none}}
 @media(max-width:560px){.goal{grid-template-columns:1fr 80px}.goal .sq{grid-column:1/-1;order:3}.days{font-size:11px}}
+.srplan{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-decoration:none;color:var(--text);background:linear-gradient(135deg,rgba(91,140,255,.14),rgba(124,91,255,.1));border:1px solid rgba(91,140,255,.35);border-radius:11px;padding:9px 12px;font-size:12.5px}
+.srplan span{grid-column:1;color:var(--text-2)}.srplan span b{color:var(--text)}
+.srplan i{grid-column:2;grid-row:1/3;color:var(--accent)}
+.srplan:hover{border-color:var(--accent)}
+.routine{margin-top:.9rem;border-top:1px dashed var(--border);padding-top:.8rem;display:grid;gap:8px}
+.srh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px}
+.srh b i{color:var(--amber);margin-right:5px}
+.srnote{font-size:12px;color:var(--amber)}.srnote.ok{color:var(--green)}
+.sri{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:flex-start;background:var(--bg-2);border:1px solid var(--border);border-radius:11px;padding:9px 10px}
+.sri.on{border-color:rgba(62,224,138,.45)}
+.srb{width:32px;height:32px;border-radius:9px;border:1px solid var(--border-glow);background:var(--card);color:var(--text-3);cursor:pointer}
+.sri.on .srb{background:var(--green);border-color:var(--green);color:#062016}
+.srt{font-weight:700;font-size:13.5px}
+.srd{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:2px}
+.srp{margin-top:6px;font-size:12.5px;color:var(--text);background:rgba(255,180,61,.1);border:1px solid rgba(255,180,61,.3);border-radius:9px;padding:7px 9px}
+.srp i{color:var(--amber);margin-right:5px}
+.srta{width:100%;margin-top:6px;min-height:64px;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px 9px;font-family:inherit;font-size:12.5px;resize:vertical}
+.srta:focus{outline:none;border-color:var(--accent)}
+.srrev{font-size:12.5px;color:var(--text-2)}
+.srrev summary{cursor:pointer;color:var(--text);font-weight:600}
+.srrev div{margin-top:6px;line-height:1.5}.srrev div b{display:block;font-size:11px;color:var(--text-3)}
 </style>
 <script src="../auth.js"></script>
 </head>
@@ -386,6 +407,7 @@ textarea:focus{outline:none;border-color:var(--accent)}
             <input type="number" id="ciSoloSet" min="0" step="5" placeholder="min" style="width:80px">
             <button class="btn" onclick="setSoloFromInput()">Set</button>
           </div>
+          <div class="routine" id="soloRoutine"></div>
         </div>
       </div>
       <div class="chips" id="chips"></div>
@@ -577,7 +599,7 @@ async function loadAll(){
       sb.from('fitness_log').select('cid,kind,entry_date,num1').in('kind',['treadmill','solo']).gte('entry_date',RANGE_START),
       sb.from('habit_logs').select('person,habit_id,log_date,done').in('person',[PERSON,PERSON_G]).gte('log_date',RANGE_START).eq('done',true),
       sb.from('time_entries').select('id,entry_date,project,start_time,end_time,minutes').eq('project','Passive study').gte('entry_date',RANGE_START),
-      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan','conv','sick','p365_done','tech_task','workout']),
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['debt_pay','card_done','reward','speak','journal','speak_test','review','weight','timer_active','session','passive_meta','toggl_hist','plan','conv','sick','p365_done','tech_task','workout','solo_routine','enplan']),
     ]);
     if(tr.error) throw tr.error; if(hb.error) throw hb.error; if(te.error) throw te.error;
     const soloSet=new Set();
@@ -603,6 +625,8 @@ async function loadAll(){
       else if(r.kind==='passive_meta'){ try{ passiveMeta[r.cid.replace('pm-','')]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='toggl_hist') game.hist[r.label]=(+r.num1||0);
       else if(r.kind==='sick') game.sick.add(r.entry_date);
+      else if(r.kind==='enplan'){ try{ enplan=JSON.parse(r.label||'null'); }catch(e){} }
+      else if(r.kind==='solo_routine'){ try{ routine[r.entry_date]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='workout' && +r.num2===1){ const x=day(r.entry_date); x.gymMin=+r.num1||0; try{ const j=JSON.parse(r.label||'{}'); if(j.s&&j.e&&['A','B','C'].includes(j.t)) (sessions[r.entry_date]=sessions[r.entry_date]||[]).push({a:'treino',s:j.s,e:j.e,min:x.gymMin}); }catch(e){} } // finished in Workouts (timer minutes)
       else if(r.kind==='tech_task' && r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.tech=(x.tech||0)+(+r.num1||0); } // tasks ticked in Tech › 180-day plan
       else if(r.kind==='p365_done') game.p365.add(r.cid);
@@ -738,12 +762,64 @@ function renderStats(){
   document.getElementById('stBest').innerHTML=`${good} <small>/ ${total}</small>`;
 }
 
+// ===================== SOLO ROUTINE (30 min: shadowing · recorded speaking · useful phrases) =====================
+// fitness_log kind='solo_routine' · cid=sr-leticia-DATE · label={c:[bool,bool,bool], p:"phrases"} · each tick adds 10 min of Solo English
+let routine={}, enplan=null;
+const SR_ITEMS=[
+  {t:'Shadowing · 10 min',d:'1–2 min of audio with transcript (a meeting, a short tech video, an easy podcast) where you understand ~70–80%. Listen once reading along, then repeat sentence by sentence copying rhythm and intonation.'},
+  {t:'Recorded speaking · 10 min',d:'Record yourself answering the prompt below. Listen back, note where you got stuck, record it again. The second take is the training.'},
+  {t:'Useful phrases · 10 min',d:'Write 3–5 sentences you needed today and couldn\'t say. Say each one out loud, then review last week\'s list below.'}
+];
+const SR_PROMPTS=[
+  "Your daily stand-up for tomorrow: what you did, what you'll do, what is blocking you.",
+  "Explain the last bug you fixed: what happened, why, and how you fixed it.",
+  "Ask a teammate for help with something you're stuck on, politely and clearly.",
+  "Give a status update to your manager: a task is late. Explain why and the new date.",
+  "Describe the project you're working on to someone who just joined the team.",
+  "Disagree politely with a technical decision and suggest an alternative.",
+  "You didn't understand something in a meeting. Ask them to repeat and confirm what you understood.",
+  "Explain how an API endpoint you built works, step by step.",
+  "Talk about your weekend and your plans for next week, as in small talk before a meeting.",
+  "Explain a pull request you opened: what changed and what the reviewer should check.",
+  "Tell a teammate you'll be offline for a few hours and how they can reach you.",
+  "Describe a problem in production and the steps you're taking right now."
+];
+function srPrompt(d){ const n=Math.floor(parseISO(d).getTime()/864e5); return SR_PROMPTS[((n%SR_PROMPTS.length)+SR_PROMPTS.length)%SR_PROMPTS.length]; }
+function srGet(d){ const r=routine[d]||(routine[d]={}); if(!Array.isArray(r.c)) r.c=[false,false,false]; return r; }
+async function srSave(d){
+  if(!sb) return; const r=srGet(d);
+  const res=await sb.from('fitness_log').upsert({cid:`sr-${PERSON}-${d}`,kind:'solo_routine',entry_date:d,num1:r.c.filter(Boolean).length*10,num2:null,label:JSON.stringify(r)},{onConflict:'cid'});
+  setSync(res.error?'fa-triangle-exclamation':'fa-cloud',res.error?'Save failed — '+res.error.message:'Saved · '+new Date().toLocaleTimeString(),res.error?'var(--amber)':'var(--teal)');
+}
+async function srToggle(i){
+  const d=document.getElementById('ciDate').value||TODAY; const r=srGet(d);
+  r.c[i]=!r.c[i];
+  await srSave(d);
+  saveSolo(d,(day(d).solo||0)+(r.c[i]?10:-10));
+}
+function srPhrases(v){ const d=document.getElementById('ciDate').value||TODAY; srGet(d).p=v; srSave(d); }
+function renderRoutine(d){
+  const el=document.getElementById('soloRoutine'); if(!el) return;
+  const r=routine[d]||{}, c=Array.isArray(r.c)?r.c:[false,false,false], x=data[d]||{};
+  const n=c.filter(Boolean).length;
+  const head = x.tech ? `<span class="srnote ok">✓ ${x.tech} min from the English Plan today. The routine is extra.</span>` : `<span class="srnote">Nothing ticked in the English Plan ${d===TODAY?'today':'this day'} → do this routine (or today's plan tasks).</span>`;
+  const review=[]; for(let i=1;i<=7;i++){ const dd=addDays(d,-i), pr=(routine[dd]||{}).p; if(pr&&pr.trim()) review.push(`<div><b>${shortDate(dd)}</b>${esc(pr).replace(/\n/g,'<br>')}</div>`); }
+  const ep = enplan ? `<a class="srplan" href="../english/index.html"><span><b>📘 English Plan · week ${enplan.w}</b> · ${esc(enplan.title)}</span><span>Topic: <b>${esc(enplan.foco)}</b> · next: ${esc(enplan.day)} · ${esc(enplan.dayTitle)}</span><i class="fa-solid fa-arrow-right"></i></a>` : `<a class="srplan" href="../english/index.html"><span><b>📘 English Plan</b></span><span>Open your 52-week plan</span><i class="fa-solid fa-arrow-right"></i></a>`;
+  el.innerHTML=ep+`<div class="srh"><b><i class="fa-solid fa-list-check"></i> 30-min routine</b><span class="muted">${n}/3 · each step = +10 min</span></div>${head}
+    ${SR_ITEMS.map((it,i)=>`<div class="sri ${c[i]?'on':''}"><button class="srb" onclick="srToggle(${i})"><i class="fa-solid fa-check"></i></button>
+      <div><div class="srt">${i+1}. ${it.t}</div><div class="srd">${it.d}</div>
+      ${i===1?`<div class="srp"><i class="fa-solid fa-microphone"></i> ${srPrompt(d)}${enplan&&enplan.foco?` <span style="color:var(--text-2)">Try to use this week's topic: <b>${esc(enplan.foco)}</b>.</span>`:''}</div>`:''}
+      ${i===2?`<textarea class="srta" placeholder="One phrase per line, e.g. &quot;Could you share your screen?&quot;" onchange="srPhrases(this.value)">${esc(r.p||'')}</textarea>`:''}</div></div>`).join('')}
+    ${review.length?`<details class="srrev"><summary>Review: your phrases from the last 7 days (${review.length})</summary>${review.join('')}</details>`:''}`;
+}
+
 function renderCheckin(){
   const el=document.getElementById('ciDate'); el.min=PLAN_START; if(!el.value||el.value<PLAN_START) el.value=TODAY<PLAN_START?PLAN_START:TODAY;
   const d=el.value, x=data[d]||{};
   document.getElementById('ciTread').innerHTML=`${fmtMin(x.tread)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
   document.getElementById('ciPassive').innerHTML=`${fmtMin(x.passive)} <small>${d===TODAY?'today':shortDate(d)}</small>`;
-  document.getElementById('ciSolo').innerHTML=`${fmtMin((x.solo||0)+(x.tech||0))} <small>${d===TODAY?'today':shortDate(d)}${x.tech?` · ${x.tech} min from the Tech plan`:''}</small>`;
+  renderRoutine(d);
+  document.getElementById('ciSolo').innerHTML=`${fmtMin((x.solo||0)+(x.tech||0))} <small>${d===TODAY?'today':shortDate(d)}${x.tech?` · ${x.tech} min from the English Plan`:''}</small>`;
   document.getElementById('chips').innerHTML=TOGGLES.map(t=>`
     <div class="chip ${x[t.id]?'on':''}" onclick="${t.id==='conv'?'toggleConv()':`toggleHabit('${t.id}')`}">
       <i class="box fa-solid fa-check"></i><div>${t.name}<span class="sub">${t.id==='conv'&&x.conv?esc(x.convType||''):t.sub}</span></div>

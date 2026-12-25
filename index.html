@@ -42,7 +42,8 @@ body{
 .card.diet{--c:#ffb43d;--cb:#ffb43d;--cbg:rgba(255,180,61,.15)}
 .card.chal{--c:#3ee08a;--cb:#3ee08a;--cbg:rgba(62,224,138,.15)}
 .card.goals{--c:#28d9b0;--cb:#28d9b0;--cbg:rgba(40,217,176,.15)}
-.card.work{--c:#ff5b9c;--cb:#ff5b9c;--cbg:rgba(255,91,156,.15);grid-column:1/-1;min-height:0}
+.card.work{--c:#ff5b9c;--cb:#ff5b9c;--cbg:rgba(255,91,156,.15);}
+.card.eng{--c:#7c5bff;--cb:#7c5bff;--cbg:rgba(124,91,255,.16)}
 .foot{text-align:center;margin-top:2.2rem;font-size:12px;color:var(--text-3)}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.card{min-height:0}}
 /* lock */
@@ -78,10 +79,16 @@ body{
   </div>
 
   <div class="grid">
+    <a class="card eng" href="english/index.html">
+      <div class="ic">🗣️</div>
+      <h2>English Plan</h2>
+      <p>52 weeks of work English: daily tasks, speaking, phrase journal and monthly checkpoints. Every task counts in the 365 challenge.</p>
+      <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
+    </a>
     <a class="card tech" href="tech/index.html">
       <div class="ic">🌎</div>
       <h2>Tech Progress</h2>
-      <p>.NET → international job. English fluency, DSA/LeetCode, system design, interviews & job pipeline.</p>
+      <p>.NET backend: DSA/LeetCode, system design, interview prep and the job pipeline. Tech only.</p>
       <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
     </a>
     <a class="card goals" href="goals/index.html">
@@ -98,7 +105,7 @@ body{
     </a>
   </div>
 
-  <div class="foot">One hub · three tracks · consistency wins 🔥</div>
+  <div class="foot">One hub · four tracks · consistency wins 🔥</div>
 </div>
 
 <script>

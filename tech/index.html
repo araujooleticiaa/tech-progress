@@ -403,7 +403,7 @@ body{
   <div class="top">
     <div class="brand">
       <div class="logo">🌎</div>
-      <div><h1>Backend Global</h1><p>.NET Backend · working abroad, in English · 52 weeks · Leticia</p></div>
+      <div><h1>Backend Global</h1><p>.NET backend · DSA, system design, interviews · 52 weeks · Leticia</p></div>
     </div>
     <div class="streak">
       <i class="fa-solid fa-fire"></i>
@@ -417,7 +417,7 @@ body{
     <div class="stat a"><div class="ic"><i class="fa-solid fa-calendar-day"></i></div><div class="val" id="dayVal">1</div><div class="lbl" id="dayTargetLbl">current week · of 26</div></div>
     <div class="stat b"><div class="ic"><i class="fa-solid fa-layer-group"></i></div><div class="val" id="realPhase">Phase 1</div><div class="lbl" id="realPhaseName">Technical Foundation</div></div>
     <div class="stat c"><div class="ic"><i class="fa-solid fa-bolt"></i></div><div class="val"><span id="xpVal">0</span></div><div class="lbl">Weekly XP</div></div>
-    <div class="stat d"><div class="ic"><i class="fa-solid fa-signal"></i></div><div class="val" id="levelVal">A1<i class="fa-solid fa-arrow-right-long" style="font-size:13px;margin:0 5px;color:var(--text-3)"></i>A2</div><div class="lbl">Current level</div></div>
+    <div class="stat d"><div class="ic"><i class="fa-solid fa-signal"></i></div><div class="val" id="levelVal">A1<i class="fa-solid fa-arrow-right-long" style="font-size:13px;margin:0 5px;color:var(--text-3)"></i>A2</div><div class="lbl" id="levelLbl">Current level</div></div>
   </div>
 
   <div class="phase-card">
@@ -434,6 +434,7 @@ body{
     <button class="wk-arrow" id="wkNext" onclick="navWeek(1)" aria-label="Next week"><i class="fa-solid fa-chevron-right"></i></button>
   </div>
 
+  <div hidden>
   <div class="sec-title"><i class="fa-solid fa-diagram-project"></i> Weekly prompt · your hexagon</div>
   <div class="hexbox">
     <div class="hex-row">
@@ -444,13 +445,15 @@ body{
     <div class="hex-chips" id="hexChips"></div>
     <p class="hex-note"><b>Five for Five (every Monday):</b> 5 min no subtitles → 5 min with subtitles → 5 min no subtitles → note 5 words → generate sentences with the prompt above, then rewrite them by hand.</p>
   </div>
+  </div>
 
-  <div class="sec-title"><i class="fa-solid fa-list-check"></i> Detailed study plan<span class="day-badge" id="dayTotal">60 min</span></div>
-  <p class="min-hint"><i class="fa-solid fa-battery-quarter"></i> <b>Busy day?</b> Do the <b>20-min minimum</b> (Monday's first task or a single tech item) and mark the day — consistency beats a perfect day you skip.</p>
+  <div class="sec-title"><i class="fa-solid fa-list-check"></i> This week's tech sessions<span class="day-badge" id="dayTotal">60 min</span></div>
+  <p class="min-hint"><i class="fa-solid fa-code"></i> Tech only: LeetCode, .NET, system design and the career sprint. Your English lives in the <a href="../english/index.html" style="color:var(--accent);font-weight:600">English Plan</a>.</p>
   <div class="day-tabs" id="dayTabs"></div>
   <div id="makeupBar"></div>
   <div class="tasks" id="taskList"></div>
 
+  <div hidden>
   <div class="sec-title"><i class="fa-solid fa-dumbbell"></i> Exercises · generate and study with AI</div>
   <div class="ex-wrap">
     <div class="ex-video">
@@ -469,24 +472,26 @@ body{
 
   <div class="sec-title"><i class="fa-solid fa-brain"></i> Comprehension · LCU weekly (every Sunday)<span class="day-badge" id="clBadge">–</span></div>
   <div id="clPanel" class="cl-panel"></div>
+  </div>
 
   <div class="sec-title"><i class="fa-solid fa-dumbbell"></i> Quick practice</div>
   <div class="practice">
-    <div class="pcard p1" onclick="practice('listening')"><div class="pic"><i class="fa-solid fa-ear-listen"></i></div><h4>Listening</h4><span>Technical comprehension</span></div>
-    <div class="pcard p2" onclick="practice('speaking')"><div class="pic"><i class="fa-solid fa-microphone-lines"></i></div><h4>Speaking</h4><span>Speech + pronunciation</span></div>
+    <div class="pcard p1" hidden onclick="practice('listening')"><div class="pic"><i class="fa-solid fa-ear-listen"></i></div><h4>Listening</h4><span>Technical comprehension</span></div>
+    <div class="pcard p2" hidden onclick="practice('speaking')"><div class="pic"><i class="fa-solid fa-microphone-lines"></i></div><h4>Speaking</h4><span>Speech + pronunciation</span></div>
     <div class="pcard p3" onclick="practice('interview')"><div class="pic"><i class="fa-solid fa-briefcase"></i></div><h4>Interview</h4><span>Mock interview</span></div>
-    <div class="pcard p4" onclick="practice('vocab')"><div class="pic"><i class="fa-solid fa-book-bookmark"></i></div><h4>Vocabulary</h4><span>.NET/Azure terms</span></div>
+    <div class="pcard p4" hidden onclick="practice('vocab')"><div class="pic"><i class="fa-solid fa-book-bookmark"></i></div><h4>Vocabulary</h4><span>.NET/Azure terms</span></div>
     <div class="pcard p5" onclick="practice('leetcode')"><div class="pic"><i class="fa-solid fa-code"></i></div><h4>LeetCode</h4><span>Problem in C#, this week's topic</span></div>
     <div class="pcard p6" onclick="practice('sysdesign')"><div class="pic"><i class="fa-solid fa-sitemap"></i></div><h4>System Design</h4><span>Mock, this week's case</span></div>
   </div>
 
   <div class="cta-row">
-    <button class="btn primary" onclick="practice('lesson')"><i class="fa-solid fa-play"></i> Start today's lesson</button>
+    <a class="btn primary" href="../english/index.html"><i class="fa-solid fa-comments"></i> English Plan</a>
     <button class="btn" onclick="openModal('resources')"><i class="fa-solid fa-compass"></i> Resources</button>
     <button class="btn" onclick="openModal('progress')"><i class="fa-solid fa-chart-line"></i> Progress</button>
     <a class="btn" href="courses/index.html"><i class="fa-solid fa-graduation-cap"></i> Courses</a>
   </div>
 
+  <div hidden>
   <div class="sec-title"><i class="fa-solid fa-book-open"></i> Phrase journal<span class="day-badge" id="pjCountBadge">–</span></div>
   <div class="tasks" style="margin-bottom:1.6rem;padding:1rem 1.2rem">
     <button class="btn primary" onclick="openModal('phrases')"><i class="fa-solid fa-plus"></i> Add phrases</button>
@@ -495,6 +500,7 @@ body{
   <div class="sec-title"><i class="fa-brands fa-youtube"></i> Channels &amp; Resources<span class="day-badge" id="chCountBadge">–</span></div>
   <div class="tasks" style="margin-bottom:1.6rem;padding:1rem 1.2rem">
     <a class="btn primary" href="channels.html"><i class="fa-brands fa-youtube"></i> View &amp; add channels</a>
+  </div>
   </div>
 
   <div class="sec-title"><i class="fa-solid fa-bullseye"></i> Interview Prep · .NET<span class="day-badge" id="ivCountBadge">–</span></div>
@@ -507,7 +513,7 @@ body{
     <a class="btn primary" href="applications.html"><i class="fa-solid fa-table-columns"></i> Open the Kanban board</a>
   </div>
 
-  <div class="footer"><b>Backend Global</b> · Personalized 52-week program (aligned with the 365 challenge) · work English + .NET/DSA/System Design + interview prep</div>
+  <div class="footer"><b>Backend Global</b> · 52-week tech plan · .NET/DSA/System Design + interview prep · English lives in the <a href="../english/index.html" style="color:var(--accent)">English Plan</a></div>
 </div>
 
 <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()"><div class="modal" id="modalBox"></div></div>
@@ -1649,6 +1655,119 @@ async function axUpdateCount(){
 }
 axUpdateCount();
 
+
+// ===================== TECH-ONLY VIEW (overrides the combined plan) =====================
+// The English part moved to /english/. Here only the tech/job tasks are shown and counted.
+// The day structure is the same as before, so your old tech ticks keep their keys.
+var _tbd;
+function buildDays(idx){
+  _tbd=_tbd||{};
+  if(!_tbd[idx]){ const W=WEEKS[idx]; const nf=WEEKS[idx+1]?WEEKS[idx+1].foco:'final consolidation';
+    const days=W.tpl==='work'?pWork(W,nf):W.tpl==='review'?pReview(W,nf):W.tpl==='p1'?p1(W,nf):W.tpl==='p2'?p2(W,nf):p3(W,nf);
+    const out=injectTechTrack(days,idx); out.forEach(d=>{ if(d.tasks.some(t=>t.track)) trimDay(d,65); });
+    out.forEach(d=>{ const tt=d.tasks.filter(t=>t.track); d.techMin=tt.reduce((a,t)=>a+taskMin(t),0); });
+    _tbd[idx]=out; }
+  return JSON.parse(JSON.stringify(_tbd[idx]));
+}
+function techIdx(d){ return d.tasks.map((t,i)=>t.track?i:-1).filter(i=>i>=0); }
+function isTechDay(wi,di){ const d=buildDays(wi)[di]; return !!d && techIdx(d).length>0; }
+function skipKey(wi,di){return 'tskip:'+WEEKS[wi].d+':'+di}
+function skippedCount(){let c=0;done.forEach(k=>{if(k.indexOf('tskip:')===0)c++});return c}
+function isDayDone(wi,di){
+  const ds=buildDays(wi), dd=WEEKS[wi].d, ix=techIdx(ds[di]);
+  if(!ix.length) return true;
+  return ix.every(ti=>done.has(dd+':'+di+':'+ti));
+}
+function dayXP(di){let x=0;techIdx(DAYS[di]).forEach(ti=>{if(done.has(key(di,ti)))x+=DAYS[di].tasks[ti].xp});return x}
+function techSessions(){ const out=[]; for(let wi=0;wi<WEEKS.length;wi++){ const ds=buildDays(wi); ds.forEach((d,di)=>{ if(techIdx(d).length) out.push([wi,di]); }); } return out; }
+function totalCompleted(){ return techSessions().filter(([wi,di])=>isDayDone(wi,di)).length; }
+function currentStreak(){
+  const seq=techSessions().map(([wi,di])=>isDayDone(wi,di));
+  let last=-1; for(let i=seq.length-1;i>=0;i--){ if(seq[i]){last=i;break;} }
+  if(last<0)return 0; let run=0; for(let i=last;i>=0;i--){ if(seq[i])run++; else break; } return run;
+}
+function nextDayIdx(wi){
+  const ds=buildDays(wi);
+  for(let di=0;di<ds.length;di++){ if(techIdx(ds[di]).length && !isDayResolved(wi,di)) return di; }
+  for(let di=0;di<ds.length;di++){ if(techIdx(ds[di]).length) return di; }
+  return 0;
+}
+var TECH_PHASES=[
+  {n:1,ini:1,fim:26,nome:'Foundations & core DSA',ms:[[8,'Hash maps, stacks & queues'],[18,'Trees · BFS & DFS'],[26,'Sorting, graphs & heaps']]},
+  {n:2,ini:27,fim:36,nome:'Mediums, DP & patterns',ms:[[28,'Mediums, timed'],[32,'Dynamic programming 1D + 2D'],[36,'Backtracking & sliding window']]},
+  {n:3,ini:37,fim:46,nome:'System design & hard problems',ms:[[38,'First system design'],[42,'Advanced graphs'],[46,'System design deep dive']]},
+  {n:4,ini:47,fim:52,nome:'Interviews & career',ms:[[48,'STAR stories recorded'],[50,'CV, GitHub & LinkedIn'],[52,'Full mock + apply']]}
+];
+function techPhaseOf(wn){ return TECH_PHASES.find(p=>wn>=p.ini&&wn<=p.fim)||TECH_PHASES[TECH_PHASES.length-1]; }
+function techTopic(wi){ const tw=techWeekFor(wi); const isReview=WEEKS[wi]&&WEEKS[wi].tpl==='review'; return isReview?{t:'Consolidation · re-solve everything of the block',foco:'timed re-solves + mini-mock'}:(wi%2===1?{t:tw.t+' · round 2',foco:'timed re-solves of '+tw.foco}:{t:tw.t,foco:tw.foco}); }
+function updateProgress(){
+  liveWeek=curWeekIdx();
+  const sess=techSessions(), studied=totalCompleted(), owed=skippedCount();
+  document.getElementById('streakNum').textContent=currentStreak();
+  document.getElementById('streakLbl').innerHTML=`session streak · <b style="color:var(--text-2)">${studied}</b>/${sess.length} done`;
+  document.getElementById('dayVal').textContent=liveWeek+1;
+  document.getElementById('dayTargetLbl').textContent='current week · of '+WEEKS.length+(owed>0?' · '+owed+' owed':'');
+  const P=techPhaseOf(liveWeek+1);
+  document.getElementById('realPhase').textContent='Phase '+P.n;
+  document.getElementById('realPhaseName').textContent=P.nome;
+  const tp=techTopic(liveWeek);
+  document.getElementById('levelVal').innerHTML=`<span style="font-size:15px;line-height:1.25;display:block">${tp.t.replace(/ ⭐/,'')}</span>`;
+  const ll=document.getElementById('levelLbl'); if(ll) ll.textContent='This week\'s topic';
+  renderPhase(); renderMakeup(); renderNowCta();
+}
+function renderPhase(){
+  const wn=weekIdx+1, P=techPhaseOf(wn), lw=liveWeek+1;
+  document.getElementById('phaseTitle').textContent=`Phase ${P.n} · Weeks ${P.ini}-${P.fim} — ${P.nome}`;
+  const pct=Math.min(100,Math.max(0,Math.round((lw-P.ini)/(P.fim-P.ini+1)*100)));
+  document.getElementById('phasePct').textContent=pct+'%';
+  setTimeout(()=>{document.getElementById('barFill').style.width=pct+'%'},60);
+  document.getElementById('phaseMs').innerHTML=P.ms.map(m=>`<div class="ms${lw>m[0]?' complete':(lw>=m[0]-1?' active':'')}"><b>Week ${m[0]}</b><span>${m[1]}</span></div>`).join('');
+}
+function renderWeek(){
+  DAYS=buildDays(weekIdx);
+  if(!techIdx(DAYS[cur]||{tasks:[]}).length) cur=nextDayIdx(weekIdx);
+  updateProgress();
+  const tp=techTopic(weekIdx);
+  document.getElementById('wkTag').textContent=(weekIdx===liveWeek?'Current week · ':'Week ')+(weekIdx+1)+' of '+WEEKS.length;
+  document.getElementById('wkTitle').innerHTML=tp.t;
+  document.getElementById('wkDesc').innerHTML='Focus: '+tp.foco;
+  document.getElementById('wkPrev').disabled=weekIdx===0;
+  document.getElementById('wkNext').disabled=weekIdx===WEEKS.length-1;
+  renderTabs();renderTasks();updateXP();
+}
+function renderTabs(){
+  tabsEl.innerHTML=DAYS.map((d,i)=>{
+    if(!techIdx(d).length) return '';
+    const ok=dayComplete(i), sk=done.has(skipKey(weekIdx,i)), isNext=weekIdx===liveWeek&&i===nextDayIdx(weekIdx);
+    const status=ok?'<i class="fa-solid fa-circle-check"></i> done':sk?'<i class="fa-solid fa-forward"></i> skip':`${d.techMin}m`;
+    return `<div class="day-tab${i===cur?' active':''}${isNext?' today':''}${ok?' complete':(sk?' skipped':'')}" onclick="pick(${i})"><b>${d.label}</b><span>${status}</span></div>`;
+  }).join('');
+}
+function renderTasks(){
+  const d=DAYS[cur], ix=techIdx(d);
+  totalEl.textContent=d.techMin+' min';
+  const total=ix.length, doneCount=ix.filter(i=>done.has(key(cur,i))).length;
+  const skipped=done.has(skipKey(weekIdx,cur)), complete=isDayDone(weekIdx,cur);
+  listEl.innerHTML=ix.map(i=>{ const t=d.tasks[i], isDone=done.has(key(cur,i));
+    const chip=t.track==='job'?'<span class="t-chip job">Career</span>':'<span class="t-chip tech">Tech</span>';
+    return `<div class="task${isDone?' done':''} t-${t.track}" onclick="toggle(${i})"><div class="check"><i class="fa-solid fa-check"></i></div>
+      <div class="t-body"><div class="t-time">${chip}${t.time.replace(/ · Tech track/,'')}</div><div class="t-title">${t.title}</div><ul class="steps">${t.steps.map(s=>`<li>${s}</li>`).join('')}</ul></div><div class="pts">+${t.xp}</div></div>`;
+  }).join('') + (skipped
+    ? `<div class="day-done low"><i class="fa-solid fa-forward"></i><div><b>${d.label}: skipped</b><span>You owe this session. Come back anytime. <a onclick="toggleSkip(${cur})">undo</a></span></div></div>`
+    : complete
+    ? `<div class="day-done"><i class="fa-solid fa-circle-check"></i><div><b>${d.label} done!</b><span>+${dayXP(cur)} XP</span></div></div>`
+    : `<div class="day-progress"><div class="dp-bar"><i style="width:${Math.round(doneCount/total*100)}%"></i></div>
+        <span>${doneCount} of ${total} tasks</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="min-btn" onclick="toggleSkip(${cur})" style="background:rgba(94,104,132,.14);border-color:var(--border-strong);color:var(--text-2)"><i class="fa-solid fa-forward"></i> Skip this session (do it later)</button></div></div>`);
+}
+function renderNowCta(){
+  const el=document.getElementById('nowCta'); if(!el)return;
+  const nwi=curWeekIdx(), ndi=nextDayIdx(nwi), ds=buildDays(nwi);
+  const onIt=(weekIdx===nwi && cur===ndi);
+  el.className='now-cta';
+  el.innerHTML=`<div class="nc-main"><i class="fa-solid fa-play"></i><div><b>${onIt?'Next':'Continue'} · ${ds[ndi]?ds[ndi].label:'Mon'}, week ${nwi+1}</b><span>${pjEscapeSafe(techTopic(nwi).t)}</span></div></div><span class="nc-go">${onIt?'Go to tasks':'Jump here'} ↗</span>`;
+}
+
 weekIdx=curWeekIdx();
 cur=nextDayIdx(weekIdx);
 renderWeek();
@@ -2011,6 +2130,7 @@ function resetProgress(){
   renderWeek();
   closeModal();
 }
+
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 </script>
 <a href="../index.html" title="Back to hub" style="position:fixed;bottom:14px;left:14px;z-index:400;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:20px;background:rgba(18,24,38,.9);border:1px solid rgba(255,255,255,.14);color:#cfd6e6;text-decoration:none;font:600 12px/1 'Inter',sans-serif;backdrop-filter:blur(6px);box-shadow:0 6px 20px rgba(0,0,0,.4)"><span style="font-size:14px">⌂</span> Hub</a>
