@@ -45,7 +45,12 @@ body{
 .card.work{--c:#ff5b9c;--cb:#ff5b9c;--cbg:rgba(255,91,156,.15);}
 .card.eng{--c:#7c5bff;--cb:#7c5bff;--cbg:rgba(124,91,255,.16)}
 .foot{text-align:center;margin-top:2.2rem;font-size:12px;color:var(--text-3)}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.card{min-height:0}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.card{min-height:0}.cols{grid-template-columns:1fr}}
+.grid.one{grid-template-columns:1fr;margin-bottom:1.6rem}.grid.one .card{min-height:0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:1.6rem}.cols .card{height:calc(100% - 34px)}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 .7rem;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+.sec.eng span{color:#a68bff}.sec.tec span{color:var(--accent)}
 /* lock */
 .lock-screen{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:1.5rem}
 .lock-box{max-width:360px;width:100%;background:linear-gradient(160deg,var(--card),var(--card-2));border:1px solid var(--border-glow);border-radius:22px;padding:2.2rem 2rem;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
@@ -78,25 +83,39 @@ body{
     <p>Pick a track — everything in one place</p>
   </div>
 
-  <div class="grid">
+  <div class="sec"><span>📅 Every day</span></div>
+  <div class="grid one">
+    <a class="card goals" href="goals/index.html">
+      <div class="ic">🎯</div>
+      <h2>Weekly Goals</h2>
+      <p>The daily check-in: English minutes, the 365 challenge, gym, boxing, Preply, score, streak and charts.</p>
+      <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
+    </a>
+  </div>
+
+  <div class="cols">
+    <div>
+      <div class="sec eng"><span>🗣️ English</span></div>
     <a class="card eng" href="english/index.html">
       <div class="ic">🗣️</div>
       <h2>English Plan</h2>
       <p>52 weeks of work English: daily tasks, speaking, phrase journal and monthly checkpoints. Every task counts in the 365 challenge.</p>
       <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
     </a>
+    </div>
+    <div>
+      <div class="sec tec"><span>💻 Tech</span></div>
     <a class="card tech" href="tech/index.html">
-      <div class="ic">🌎</div>
-      <h2>Tech Progress</h2>
-      <p>.NET backend: DSA/LeetCode, system design, interview prep and the job pipeline. Tech only.</p>
+      <div class="ic">💻</div>
+      <h2>Backend Global · Tech</h2>
+      <p>Data structures &amp; LeetCode from zero, then system design and interviews. 4 sessions a week, 52 weeks.</p>
       <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
     </a>
-    <a class="card goals" href="goals/index.html">
-      <div class="ic">🎯</div>
-      <h2>Weekly Goals</h2>
-      <p>Fixed weekly targets — treadmill, gym, boxing, Preply, solo &amp; passive English. Score, streak and charts.</p>
-      <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
-    </a>
+    </div>
+  </div>
+
+  <div class="sec"><span>💪 Body</span></div>
+  <div class="grid one">
     <a class="card work" href="workouts/index.html">
       <div class="ic">🏋️</div>
       <h2>Workouts</h2>
@@ -105,7 +124,7 @@ body{
     </a>
   </div>
 
-  <div class="foot">One hub · four tracks · consistency wins 🔥</div>
+  <div class="foot">Every day · English · Tech · Body · consistency wins 🔥</div>
 </div>
 
 <script>

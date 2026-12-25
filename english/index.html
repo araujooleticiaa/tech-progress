@@ -65,7 +65,8 @@ body{
 .task{display:flex;align-items:center;gap:14px;padding:1rem 1.2rem;border-radius:13px;cursor:pointer;transition:background .2s;position:relative}
 .task:hover{background:var(--bg-2)}
 .task+.task{border-top:1px solid var(--border)}
-.check{width:26px;height:26px;border-radius:9px;border:2px solid var(--border-glow);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .25s;color:transparent;font-size:12px}
+.task{cursor:default!important}
+.check{cursor:pointer;width:34px;height:34px;margin:-4px 0 0 -4px;border-radius:9px;border:2px solid var(--border-glow);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .25s;color:transparent;font-size:12px}
 .task.done .check{background:linear-gradient(135deg,var(--teal),var(--green));border-color:var(--teal);color:#04140f}
 .t-body{flex:1;min-width:0}
 .t-time{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
@@ -446,7 +447,7 @@ body{
   </div>
 
   <div class="sec-title"><i class="fa-solid fa-list-check"></i> Detailed study plan<span class="day-badge" id="dayTotal">60 min</span></div>
-  <p class="min-hint"><i class="fa-solid fa-battery-quarter"></i> <b>Busy day?</b> Do the <b>30-min minimum</b> (10 min listening with transcript + 10 min Anki + 10 min speaking out loud) and mark the day. That's exactly the daily minimum of the 365 challenge. Every task you tick counts as active English in Weekly Goals and in the 365 challenge.</p>
+  <p class="min-hint"><i class="fa-solid fa-battery-quarter"></i> <b>Busy day?</b> Tap the <b>circle</b> of a task to mark it done. Do the <b>30-min minimum</b> (10 min listening with transcript + 10 min Anki + 10 min speaking out loud) and mark the day. That's exactly the daily minimum of the 365 challenge. Every task you tick counts as active English in Weekly Goals and in the 365 challenge.</p>
   <div class="day-tabs" id="dayTabs"></div>
   <div id="makeupBar"></div>
   <div class="tasks" id="taskList"></div>
@@ -1032,7 +1033,11 @@ async function syncTechTask(k,minutes,on,title){
   if(!on && LEGACY[k]) await sb.from('fitness_log').delete().eq('cid','tt-'+LEGACY[k]);
   if(r.error) console.warn('goals sync failed',r.error);
 }
+let _minArm=null;
 function toggleMin(i){
+  const k0=minKey(weekIdx,i);
+  if(!done.has(k0) && _minArm!==k0){ _minArm=k0; renderTasks(); setTimeout(()=>{ if(_minArm===k0){ _minArm=null; renderTasks(); } },4000); return; }
+  _minArm=null;
   const k=minKey(weekIdx,i);
   if(done.has(k))done.delete(k);else done.add(k);
   syncTechTask(k,30,done.has(k),'30-min minimum (listening + Anki + speaking)');
@@ -1273,8 +1278,8 @@ function renderTasks(){
   listEl.innerHTML=d.tasks.map((t,i)=>{
     const isDone=done.has(key(cur,i));
     const chip=t.track==='tech'?'<span class="t-chip tech">Tech</span>':t.track==='job'?'<span class="t-chip job">Job</span>':'';
-    return `<div class="task${isDone?' done':''}${t.track?' t-'+t.track:''}" onclick="toggle(${i})">
-      <div class="check"><i class="fa-solid fa-check"></i></div>
+    return `<div class="task${isDone?' done':''}${t.track?' t-'+t.track:''}">
+      <div class="check" role="button" title="Mark as done" onclick="toggle(${i})"><i class="fa-solid fa-check"></i></div>
       <div class="t-body">
         <div class="t-time">${chip}${t.time}</div>
         <div class="t-title">${t.title}</div>
@@ -1298,7 +1303,7 @@ function renderTasks(){
         <div class="dp-bar"><i style="width:${Math.round(doneCount/total*100)}%"></i></div>
         <span>${doneCount} of ${total} tasks · ${total-doneCount} left to finish the day</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          ${isTodayTab(weekIdx,cur)?`<button class="min-btn" onclick="toggleMin(${cur})"><i class="fa-solid fa-battery-quarter"></i> Low-energy day? 30-min minimum</button>`:''}
+          ${isTodayTab(weekIdx,cur)?`<button class="min-btn" onclick="toggleMin(${cur})"><i class="fa-solid fa-battery-quarter"></i> ${_minArm===minKey(weekIdx,cur)?'Tap again: I did the 30 min':'Low-energy day? 30-min minimum'}</button>`:''}
           <button class="min-btn" onclick="toggleSkip(${cur})" style="background:rgba(94,104,132,.14);border-color:var(--border-strong);color:var(--text-2)"><i class="fa-solid fa-forward"></i> Skip this day (do it later)</button>
         </div>
       </div>`);
