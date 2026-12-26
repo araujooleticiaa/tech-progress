@@ -18,7 +18,7 @@
 body{font-family:'Inter',-apple-system,sans-serif;background:radial-gradient(1200px 600px at 85% -10%, rgba(124,91,255,.16), transparent 55%),radial-gradient(1000px 500px at 0% 10%, rgba(91,140,255,.12), transparent 50%),var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:inherit}
 a{color:inherit}
-.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
 .side{border-right:1px solid var(--border);padding:1.3rem .9rem;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;background:rgba(11,15,26,.6)}
 .side .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;margin:0 .4rem 1.1rem}
 .side .logo span{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent-2),var(--accent));display:flex;align-items:center;justify-content:center;font-size:17px}
@@ -30,7 +30,10 @@ a{color:inherit}
 .nav .b{margin-left:auto;font:700 11px 'JetBrains Mono',monospace;background:var(--bg-2);border:1px solid var(--border);border-radius:7px;padding:1px 6px;color:var(--text-2)}
 .side .foot{margin-top:auto;font-size:12px;color:var(--text-3);padding:.5rem}
 .side .foot a{color:var(--text-2);text-decoration:none}
-.main{padding:1.6rem 1.8rem 4rem;max-width:1100px;width:100%}
+.main{padding:2rem 2.2rem 4rem;max-width:1200px;width:100%;min-width:0;margin:0 auto}
+/* bigger on large screens, like a browser zoom (keeps the layout centred) */
+@media(min-width:1350px){body{zoom:1.1}}
+@media(min-width:1750px){body{zoom:1.22}}
 .ph{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
 .ph h1{font-size:23px;font-weight:800;letter-spacing:-.02em}
 .ph p{font-size:13.5px;color:var(--text-2);margin-top:3px}
@@ -524,7 +527,7 @@ function drawChart(){
   const per=window._per||30, t=TODAY(), days=Array.from({length:per},(_,i)=>addDays(t,i-per+1));
   const data={labels:days.map(d=>fmtDate(d)),datasets:[{data:days.map(d=>Math.round(minIn(d,d))),backgroundColor:'rgba(166,139,255,.75)',borderRadius:5}]};
   if(chart){ chart.destroy(); }
-  chart=new Chart($('anChart'),{type:'bar',data,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' min'}}},scales:{x:{ticks:{color:'#5e6884',maxTicksLimit:10},grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#5e6884'},grid:{color:'#1c2436'}}}}});
+  chart=new Chart($('anChart'),{type:'bar',data,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+' min'}}},scales:{x:{ticks:{color:'#5e6884',maxTicksLimit:10},grid:{display:false}},y:{beginAtZero:true,suggestedMax:30,ticks:{color:'#5e6884',precision:0,callback:v=>v+' min'},grid:{color:'#1c2436'}}}}});
 }
 function vRecords(){
   const a=achievements(), r=records();
@@ -628,13 +631,13 @@ function startPractice(){
   if(!pool.length) return;
   closeModal();
   const items=pool.map(p=>({p,steps:stepsFor(p.en)}));
-  P={kind:prep.kind,deck:prep.kind==='deck'?prep.deck:prep.kind==='review'?'Review':prep.kind==='mistakes'?'Mistakes':deckOf(pool[0]),mode:S.mode,diff:S.diff,items,i:0,step:0,score:0,streak:0,best:0,n:0,clean:0,hints:0,reveals:0,rv:0,sp90:0,missed:[],active:0,lastAct:Date.now(),done:false,total:items.reduce((a,x)=>a+x.steps.length,0),pos:0};
+  P={cid:'pgs-'+Date.now(),date:TODAY(),kind:prep.kind,deck:prep.kind==='deck'?prep.deck:prep.kind==='review'?'Review':prep.kind==='mistakes'?'Mistakes':deckOf(pool[0]),mode:S.mode,diff:S.diff,items,i:0,step:0,score:0,streak:0,best:0,n:0,clean:0,hints:0,reveals:0,rv:0,sp90:0,missed:[],active:0,lastAct:Date.now(),done:false,total:items.reduce((a,x)=>a+x.steps.length,0),pos:0};
   $('practice').classList.add('show'); document.body.style.overflow='hidden';
   $('pTitle').textContent=P.deck; $('spdV').textContent=S.speed.toFixed(1)+'×';
   clearInterval(clock); clock=setInterval(tickClock,1000); tickClock();
   loadExercise();
 }
-function tickClock(){ if(!P||P.done) return; if(!document.hidden && Date.now()-P.lastAct<60000) P.active++; const s=P.active; $('pTime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function tickClock(){ if(!P||P.done) return; if(!document.hidden && (Date.now()-P.lastAct<120000 || (window.speechSynthesis&&speechSynthesis.speaking) || (E&&E.listening))) P.active++; const s=P.active; $('pTime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function act(){ if(P) P.lastAct=Date.now(); }
 function hud(){ $('pScore').textContent=P.score; $('pStreak').textContent=P.streak; $('pCount').textContent=Math.min(P.i+1,P.items.length)+' / '+P.items.length; $('pBar').style.width=(P.pos/P.total*100)+'%'; }
 function loadExercise(){
@@ -655,12 +658,12 @@ function renderEx(){
   if(P.mode==='speak'){ renderSpeak(ans); return; }
   const prompt=P.mode==='trans'?`<div class="prompt">Type it in English</div><div class="ptxt">${esc(E.final?E.p.pt:E.p.pt)}</div>${!E.final?'<div class="small">Build-up: start with a piece of the sentence</div>':''}`
     :`${waveHtml()}<div class="prompt">Listen and type what you hear</div>`;
-  body.innerHTML=`${ans}${prompt}<div class="words" id="words">${E.words.map((w,i)=>`<input data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" size="${inputWidth(w)}" placeholder="${esc(E.hintAt===i?w.replace(/[^A-Za-z0-9']/g,''):placeholderFor(w))}" class="${E.ok[i]===true?'ok':E.ok[i]===false?'bad':''}" ${E.ok[i]===true?'readonly':''} value="${esc(E.typed[i]||'')}">`).join('')}</div>
+  body.innerHTML=`${ans}${prompt}<div class="words" id="words">${E.words.map((w,i)=>`<input data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" size="${Math.max(inputWidth(w),E.hintAt===i?w.replace(/[^A-Za-z0-9']/g,'').length+1:0,String(E.typed[i]||'').length+1)}" placeholder="${esc(E.hintAt===i?w.replace(/[^A-Za-z0-9']/g,''):placeholderFor(w))}" class="${E.ok[i]===true?'ok':E.ok[i]===false?'bad':''}" ${E.ok[i]===true?'readonly':''} value="${esc(E.typed[i]||'')}">`).join('')}</div>
     <div class="msg ${E.msgCls||''}" id="msg">${E.msg||'Space: next word · Enter: check · Punctuation optional'}</div>`;
   bot.innerHTML=`<button onclick="replay()"><kbd>Ctrl</kbd><kbd>'</kbd> Replay</button><button onclick="hint()"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>;</kbd> Hint for this word</button><button onclick="check()"><kbd>Enter</kbd> Check</button><button onclick="reveal()"><kbd>Ctrl</kbd><kbd>;</kbd> ${E.showAns?'Hide':'Show'} answer</button>`;
   const ins=[...body.querySelectorAll('.words input')];
   ins.forEach(inp=>{
-    inp.addEventListener('input',e=>{ act(); const i=+inp.dataset.i; let v=inp.value; if(/\s/.test(v)){ v=v.replace(/\s+/g,''); inp.value=v; focusNext(i); } E.typed[i]=v; if(E.ok[i]===false){ E.ok[i]=undefined; inp.classList.remove('bad'); } sndKey(); });
+    inp.addEventListener('input',e=>{ act(); const i=+inp.dataset.i; let v=inp.value; if(/\s/.test(v)){ v=v.replace(/\s+/g,''); inp.value=v; focusNext(i); } E.typed[i]=v; growInput(inp,i); if(E.ok[i]===false){ E.ok[i]=undefined; inp.classList.remove('bad'); } sndKey(); });
     inp.addEventListener('keydown',e=>{ act(); const i=+inp.dataset.i;
       if(e.key===' '){ e.preventDefault(); e.stopPropagation(); if(i<E.words.length-1) focusNext(i); else check(); }
       else if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); check(); }
@@ -672,6 +675,8 @@ function renderEx(){
   const first=ins.findIndex((x,i)=>E.ok[i]!==true && (E.ok[i]===false || !x.value)); const target=ins[E.cur!=null&&E.ok[E.cur]!==true?E.cur:(first>=0?first:0)];
   if(target) setTimeout(()=>target.focus(),30);
 }
+// inputs grow with what you type (and with the hint), so text is never cut
+function growInput(inp,i){ const w=E.words[i], need=Math.max(inputWidth(w),E.hintAt===i?w.replace(/[^A-Za-z0-9']/g,'').length+1:0,inp.value.length+1); if(inp.size!==need) inp.size=need; }
 function focusNext(i){ const ins=[...document.querySelectorAll('.words input')]; for(let j=i+1;j<ins.length;j++){ if(!ins[j].readOnly){ ins[j].focus(); return; } } }
 function focusPrev(i){ const ins=[...document.querySelectorAll('.words input')]; for(let j=i-1;j>=0;j--){ if(!ins[j].readOnly){ ins[j].focus(); return; } } }
 function check(){
@@ -703,6 +708,7 @@ function solve(extraPts){
     const c=schedule(E.p,grade); c.err=(c.err||0)+(it.mist||0)+(it.rev?1:0); if(c.err>0&&(it.mist||it.rev)) c.hide=false;
     saveCard(E.p); if(P.kind==='review') P.rv++;
     if(grade!=='good') P.missed.push(E.p.id);
+    clearTimeout(P.saveT); P.saveT=setTimeout(persistSession,300);
   }
   sndOk(); if(P.mode==='trans'&&S.audio) speak(E.text,1);
   hud(); renderEx(); lookupWords(E.words);
@@ -762,7 +768,7 @@ function matchWords(target,said){
   const hit=new Array(n).fill(false); let i=0,j=0; while(i<n&&j<m){ if(a[i]===b[j]){ hit[i]=true; i++; j++; } else if(L[i+1][j]>=L[i][j+1]) i++; else j++; }
   return hit;
 }
-function gradeSpeech(heard){
+function gradeSpeech(heard){ act();
   const hit=matchWords(E.words,tokens(heard)), score=hit.filter(Boolean).length/E.words.length;
   E.spk={heard,hit,score};
   if(score>=0.8){ const base=score>=0.95?100:70; if(score<0.95) E.mistakes=Math.max(E.mistakes,1); if(score>=0.9) P.sp90++; E.msg='Nice!'; E.msgCls='ok'; renderEx(); setTimeout(()=>solve(E.revealed?20:base),700); }
@@ -804,13 +810,24 @@ document.addEventListener('keydown',e=>{
 });
 
 // ---------- end of session ----------
+// Saves the session as you go (after every phrase, when the tab is hidden/closed, and at the end),
+// so the minutes reach Weekly Goals even if you close the page in the middle.
+function sessMinutes(){ return P&&P.n?Math.max(1,Math.round(P.active/60)):0; }
+async function persistSession(){
+  if(!P||!P.n) return 0;
+  const minutes=sessMinutes(), acc=Math.round(P.clean/P.n*1000)/10;
+  const sum={deck:P.deck,mode:P.mode,diff:P.diff,kind:P.kind,n:P.n,clean:P.clean,score:P.score,best:P.best,acc,hints:P.hints,reveals:P.reveals,rv:P.rv,sp90:P.sp90,ids:P.items.slice(0,P.i+1).map(x=>x.p.id)};
+  const row=Object.assign({cid:P.cid,date:P.date,min:minutes},sum), k=sessions.findIndex(x=>x.cid===P.cid);
+  if(k>=0) sessions[k]=row; else sessions.push(row);
+  if(sb) saved(await sb.from('fitness_log').upsert({cid:P.cid,kind:'pg_session',entry_date:P.date,num1:minutes,num2:P.score,label:JSON.stringify(sum)},{onConflict:'cid'}));
+  return minutes;
+}
+window.addEventListener('pagehide',()=>{ if(P&&!P.done) persistSession(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&P&&!P.done) persistSession(); });
 async function finish(){
   P.done=true; clearInterval(clock);
-  const min=Math.round(P.active/60*10)/10, acc=P.n?Math.round(P.clean/P.n*1000)/10:0;
-  const sum={deck:P.deck,mode:P.mode,diff:P.diff,kind:P.kind,n:P.n,clean:P.clean,score:P.score,best:P.best,acc,hints:P.hints,reveals:P.reveals,rv:P.rv,sp90:P.sp90,ids:P.items.map(x=>x.p.id)};
-  const cid='pgs-'+Date.now(), minutes=P.n?Math.max(1,Math.round(min)):0;
-  if(P.n){ sessions.push(Object.assign({cid,date:TODAY(),min:minutes},sum));
-    if(sb) saved(await sb.from('fitness_log').upsert({cid,kind:'pg_session',entry_date:TODAY(),num1:minutes,num2:P.score,label:JSON.stringify(sum)},{onConflict:'cid'})); }
+  const acc=P.n?Math.round(P.clean/P.n*1000)/10:0;
+  const minutes=await persistSession();
   const missed=P.missed.map(id=>phrases.find(p=>p.id===id)).filter(Boolean);
   const rec=records();
   $('pBar').style.width='100%';
