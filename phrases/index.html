@@ -217,6 +217,7 @@ kbd{font:600 10.5px 'JetBrains Mono',monospace;background:var(--card-2);border:1
     <a class="nav" data-v="mistakes" href="#mistakes"><i class="fa-solid fa-circle-xmark"></i>Mistakes<span class="b" id="nErr">0</span></a>
     <a class="nav" data-v="vocab" href="#vocab"><i class="fa-solid fa-bookmark"></i>Vocabulary</a>
     <a class="nav" data-v="notes" href="#notes"><i class="fa-solid fa-note-sticky"></i>Notes</a>
+    <a class="nav" data-v="exams" href="#exams"><i class="fa-solid fa-clipboard-check"></i>Weekly exam</a>
     <a class="nav" data-v="records" href="#records"><i class="fa-solid fa-trophy"></i>Records</a>
     <div class="foot"><a href="../index.html">⌂ Hub</a> · <a href="../english/index.html">English Plan</a><div id="syncStatus" style="margin-top:6px"><i class="fa-solid fa-circle-notch fa-spin"></i><span>Loading…</span></div></div>
   </aside>
@@ -329,7 +330,7 @@ function schedule(p,grade){
 }
 
 // ---------- routing ----------
-const VIEWS={home:vHome,decks:vDecks,deck:vDeck,review:vReview,mistakes:vMistakes,vocab:vVocab,notes:vNotes,analysis:vAnalysis,records:vRecords};
+const VIEWS={exams:vExams,home:vHome,decks:vDecks,deck:vDeck,review:vReview,mistakes:vMistakes,vocab:vVocab,notes:vNotes,analysis:vAnalysis,records:vRecords};
 function route(){
   const h=(location.hash||'#home').slice(1); const [v,arg]=h.split('/');
   const fn=VIEWS[v]||vHome;
@@ -339,6 +340,7 @@ function route(){
   $('nErr').textContent=phrases.filter(hasErr).length;
   $('view').innerHTML=fn(arg?decodeURIComponent(arg):null);
   if(fn===vAnalysis) drawChart();
+  if(fn===vExams) drawExamChart();
 }
 window.addEventListener('hashchange',route);
 
@@ -367,7 +369,9 @@ function achievements(){
     ['🧠','100 reps','100 exercises done',r.ex>=100],
     ['🏆','500 reps','500 exercises done',r.ex>=500],
     ['🗣️','Clear speaker','20 phrases spoken with 90%+',r.speak90>=20],
-    ['⏱️','5 hours','5 hours of practice',minIn('2000-01-01','2999-01-01')>=300]
+    ['⏱️','5 hours','5 hours of practice',minIn('2000-01-01','2999-01-01')>=300],
+    ['📝','Exam ace','Score 90%+ in a weekly exam',exams().some(s=>examPct(s)>=90)],
+    ['📅','Every Sunday','4 weekly exams done',exams().length>=4]
   ];
 }
 
@@ -387,7 +391,7 @@ function vHome(){
     <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
       <h2><i class="fa-solid fa-layer-group" style="color:var(--violet)"></i> Practice your phrases</h2>
       <p class="muted">Your own sentences from work, meetings and Slack. Type them, listen to them, say them out loud.</p>
-      <div class="row" style="margin-top:1rem">${recent.length?recent.map(d=>`<button class="btn pri" onclick="openPrepare({kind:'deck',deck:'${esc(d).replace(/'/g,"\\'")}'})"><i class="fa-solid fa-play"></i> Continue · ${esc(d)}</button>`).join(''):`<button class="btn pri" onclick="openPrepare({kind:'deck',deck:'${JOURNAL}'})"><i class="fa-solid fa-play"></i> Start with the ${JOURNAL}</button>`}<a class="btn" href="#decks"><i class="fa-solid fa-plus"></i> Add phrases</a></div>
+      <div class="row" style="margin-top:1rem">${recent.length?recent.map(d=>`<button class="btn pri" onclick="openPrepare({kind:'deck',deck:'${esc(d).replace(/'/g,"\\'")}'})"><i class="fa-solid fa-play"></i> Continue · ${esc(d)}</button>`).join(''):`<button class="btn pri" onclick="openPrepare({kind:'deck',deck:'${JOURNAL}'})"><i class="fa-solid fa-play"></i> Start with the ${JOURNAL}</button>`}<button class="btn" onclick="openPrepare({kind:'all'})"><i class="fa-solid fa-shuffle"></i> All decks mixed</button><a class="btn" href="#decks"><i class="fa-solid fa-plus"></i> Add phrases</a></div>
     </div>
     <div class="card ring"><h2 style="align-self:flex-start;width:100%">This week <span class="sub">daily presence</span></h2>
       <svg width="110" height="110" style="transform:rotate(-90deg)"><circle cx="55" cy="55" r="44" fill="none" stroke="#252d40" stroke-width="9"/><circle cx="55" cy="55" r="44" fill="none" stroke="#a68bff" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg>
@@ -396,6 +400,7 @@ function vHome(){
       <div class="small" style="margin-top:.7rem;text-align:center">Finish any practice to mark the day.</div>
     </div>
   </div>
+  ${examCard()}
   <div class="card"><div class="rv">
     <div class="ic">${goalDone?'<i class="fa-solid fa-check"></i>':'<i class="fa-solid fa-rotate"></i>'}</div>
     <div style="flex:1;min-width:220px"><div class="small">Your daily review</div><b style="font-size:16px">${goalDone?'Today\'s review goal done':due?`${due} phrase${due>1?'s':''} waiting for review`:'Nothing due — extra practice is optional'}</b>
@@ -415,7 +420,7 @@ function vDecks(){
   const names=deckNames();
   return `<div class="ph"><div><h1>My decks</h1><p>Your own phrases, grouped like Anki decks. The ${JOURNAL} of the English Plan is a deck too.</p></div>
     <div class="row"><input class="in" id="newDeck" placeholder="New deck name (e.g. Meetings)" style="width:240px" onkeydown="if(event.key==='Enter')createDeck()"><button class="btn pri" onclick="createDeck()"><i class="fa-solid fa-plus"></i> Create deck</button></div></div>
-  <div class="decks">${names.map(n=>{ const s=deckStats(n), q=esc(n).replace(/'/g,"\\'");
+  <div class="decks"><div class="deck" style="border-color:rgba(166,139,255,.5);background:linear-gradient(160deg,rgba(124,91,255,.16),var(--card-2))"><h3>🔀 All decks</h3><div class="chips"><span class="cp">${phrases.length} phrases</span>${phrases.filter(isDue).length?`<span class="cp due">${phrases.filter(isDue).length} due</span>`:''}<span class="cp new">${phrases.filter(isNew).length} new</span></div><div class="small">Every deck mixed together: due phrases first, then new ones, then the rest.</div><div class="row" style="margin-top:auto"><button class="btn pri sm" ${phrases.length?'':'disabled'} onclick="openPrepare({kind:'all'})"><i class="fa-solid fa-play"></i> Practice all</button></div></div>${names.map(n=>{ const s=deckStats(n), q=esc(n).replace(/'/g,"\\'");
     return `<div class="deck"><h3>${esc(n)}</h3><div class="chips"><span class="cp">${s.n} phrases</span>${s.due?`<span class="cp due">${s.due} due</span>`:''}${s.nw?`<span class="cp new">${s.nw} new</span>`:''}${s.err?`<span class="cp err">${s.err} mistakes</span>`:''}</div>
       <div class="bar"><i style="width:${s.n?Math.round(s.learned/s.n*100):0}%"></i></div><div class="small">${s.learned}/${s.n} practised at least once</div>
       <div class="row" style="margin-top:auto"><button class="btn pri sm" ${s.n?'':'disabled'} onclick="openPrepare({kind:'deck',deck:'${q}'})"><i class="fa-solid fa-play"></i> Practice</button><a class="btn sm" href="#deck/${encodeURIComponent(n)}"><i class="fa-solid fa-pen"></i> Open</a></div></div>`; }).join('')}</div>`;
@@ -564,12 +569,57 @@ function vRecords(){
 }
 
 // =====================================================================
+// WEEKLY EXAM — every Sunday: 20 phrases from all decks, one try each, no hints
+// =====================================================================
+const EXAM_N=20;
+function sundayOf(d){ const x=parseISO(d); x.setDate(x.getDate()+((7-x.getDay())%7)); return localISO(x); }   // the Sunday that closes this week
+function lastSunday(d){ const x=parseISO(d); x.setDate(x.getDate()-x.getDay()); return localISO(x); }
+const exams=()=>sessions.filter(s=>s.exam).sort((a,b)=>a.cid<b.cid?-1:1);
+const examPct=s=>s.total?Math.round((s.correct||0)/s.total*100):0;
+function examStatus(){
+  const t=TODAY(), isSun=parseISO(t).getDay()===0, wk=isSun?t:lastSunday(t);
+  const done=exams().find(s=>s.week===wk);
+  if(done) return {state:'done',week:wk,s:done,next:sundayOf(addDays(t,1))};
+  if(isSun) return {state:'open',week:wk};
+  return {state:'makeup',week:wk,next:sundayOf(t)};   // missed last Sunday: can still be taken this week
+}
+function examCard(){
+  const st=examStatus();
+  if(st.state==='done') return `<div class="card"><div class="rv"><div class="ic" style="background:rgba(255,180,61,.14);color:var(--amber)">📝</div><div style="flex:1;min-width:220px"><div class="small">Weekly exam</div><b style="font-size:16px">This week: ${examPct(st.s)}% (${st.s.correct}/${st.s.total})</b><div class="small">Next exam on Sunday ${fmtDate(st.next)}</div></div><a class="btn" href="#exams">See history</a></div></div>`;
+  return `<div class="card" style="border-color:rgba(255,180,61,.45)"><div class="rv"><div class="ic" style="background:rgba(255,180,61,.14);color:var(--amber)">📝</div><div style="flex:1;min-width:220px"><div class="small">Weekly exam · ${EXAM_N} phrases from all decks · one try · no hints</div><b style="font-size:16px">${st.state==='open'?'It\'s Sunday — exam time!':'You missed Sunday\'s exam — take it now'}</b></div><button class="btn pri" onclick="openPrepare({kind:'exam',week:'${st.week}'})">📝 Start exam</button></div></div>`;
+}
+function vExams(){
+  const ex=exams(), st=examStatus();
+  return `<div class="ph"><div><h1>Weekly exam</h1><p>Every Sunday: ${EXAM_N} phrases from all decks, one try each, no hints. Your score shows if the phrases are really sticking.</p></div>
+    ${st.state==='done'?`<span class="small">Next exam: Sunday ${fmtDate(st.next)}</span>`:`<button class="btn pri" onclick="openPrepare({kind:'exam',week:'${st.week}'})">📝 Start this week's exam</button>`}</div>
+  ${ex.length?`<div class="card"><h2><i class="fa-solid fa-chart-line"></i> Your scores</h2><div class="chartbox"><canvas id="exChart"></canvas></div></div>`:''}
+  <div class="card"><h2><i class="fa-solid fa-list"></i> History</h2>${ex.length?`<div class="list">${ex.slice().reverse().map((s,i,a)=>{ const prev=a[i+1], d=prev?examPct(s)-examPct(prev):null;
+    return `<div class="it"><div><div class="en">Week of ${fmtDate(addDays(s.week||s.date,-6))} – ${fmtDate(s.week||s.date)}</div><div class="meta">${({audio:'Dictation',trans:'Translation'})[s.mode]||''} · ${({easy:'Easy',medium:'Medium',hard:'Hard'})[s.diff]||''} · ${s.correct}/${s.total} · ${fmtMin(s.min)}${d!=null?` · <span style="color:${d>=0?'var(--green)':'var(--red)'}">${d>=0?'+':''}${d} pts vs previous</span>`:''}</div></div><b style="font-size:20px;color:${examPct(s)>=80?'var(--green)':examPct(s)>=60?'var(--amber)':'var(--red)'}">${examPct(s)}%</b></div>`; }).join('')}</div>`:`<div class="empty"><i class="fa-solid fa-clipboard-check"></i>No exam yet. The first one is on Sunday.</div>`}</div>`;
+}
+function drawExamChart(){
+  if(!window.Chart||!$('exChart')) return; const ex=exams();
+  if(window._exChart) window._exChart.destroy();
+  window._exChart=new Chart($('exChart'),{type:'line',data:{labels:ex.map(s=>fmtDate(s.week||s.date)),datasets:[{data:ex.map(examPct),borderColor:'#ffb43d',backgroundColor:'rgba(255,180,61,.15)',fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#5e6884'},grid:{display:false}},y:{min:0,max:100,ticks:{color:'#5e6884',callback:v=>v+'%'},grid:{color:'#1c2436'}}}}});
+}
+function renderExamResult(minutes){
+  const ex=exams(), cur=ex.find(s=>s.cid===P.cid)||{correct:P.clean,total:P.items.length}, prev=ex.filter(s=>s.cid!==P.cid).pop();
+  const pct=examPct(cur), d=prev?pct-examPct(prev):null;
+  const wrong=P.missed.map(id=>phrases.find(p=>p.id===id)).filter(Boolean);
+  $('pBar').style.width='100%';
+  $('pBody').innerHTML=`<div class="sum"><div class="gain" style="font-size:24px">Weekly exam done 📝<small>${minutes} min added to Weekly Goals (active English)</small></div>
+    <div class="big"><div class="st"><div class="k">Score</div><div class="v" style="color:${pct>=80?'var(--green)':pct>=60?'var(--amber)':'var(--red)'}">${pct}%</div><div class="s">${cur.correct}/${cur.total} right</div></div><div class="st"><div class="k">vs last week</div><div class="v">${d==null?'—':(d>=0?'+':'')+d}</div><div class="s">${prev?examPct(prev)+'% last time':'first exam'}</div></div><div class="st"><div class="k">Time</div><div class="v">${$('pTime').textContent}</div></div><div class="st"><div class="k">Points</div><div class="v" style="color:var(--violet)">${P.score}</div></div></div>
+    ${wrong.length?`<div class="card"><h2><i class="fa-solid fa-circle-xmark" style="color:var(--red)"></i> To review <span class="sub">${wrong.length} · they come back tomorrow</span></h2><div class="list">${wrong.map(p=>`<div class="it"><div><div class="en">${esc(p.en)}</div><div class="pt">${esc(p.pt)}</div></div></div>`).join('')}</div></div>`:'<div class="muted" style="text-align:center">Perfect exam. 🏆</div>'}
+    <div class="row" style="justify-content:center;margin-top:1rem">${wrong.length?`<button class="btn pri" onclick="prep={kind:'one',ids:${JSON.stringify(wrong.map(p=>p.id)).replace(/"/g,'&quot;')}};startPractice()"><i class="fa-solid fa-rotate"></i> Practise the wrong ones</button>`:''}<button class="btn" onclick="exitPractice(true);location.hash='#exams'">See history</button></div></div>`;
+  $('pBottom').innerHTML='';
+}
+
+// =====================================================================
 // PREPARE (modal)
 // =====================================================================
 let prep=null;
 function openPrepare(o){
   prep=o; const pool=buildPool(o);
-  const title=o.kind==='review'?'Review':o.kind==='mistakes'?'Mistakes':o.kind==='one'?'One phrase':o.deck;
+  const title=o.kind==='review'?'Review':o.kind==='mistakes'?'Mistakes':o.kind==='one'?'One phrase':o.kind==='all'?'All decks':o.kind==='exam'?'Weekly exam':o.deck;
   const noPt=pool.filter(p=>!p.pt).length;
   $('modal').innerHTML=`<div class="mh"><h2>Prepare practice</h2><button class="btn sm" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div>
   <div class="mb">
@@ -583,10 +633,10 @@ function openPrepare(o){
     <div class="opts">
       ${[['easy','Easy','First letters and a dot for each letter (exact length).'],['medium','Medium','Only the first letter of each word.'],['hard','Hard','No clues about the answer length.']].map(m=>`<div class="opt ${S.diff===m[0]?'on':''}" onclick="S.diff='${m[0]}';saveSettings();openPrepare(prep)"><b>${m[1]}</b><span>${m[2]}</span></div>`).join('')}
     </div>
-    <div class="row" style="justify-content:space-between">
+    ${o.kind==='exam'?`<div class="small" style="color:var(--amber)">📝 ${EXAM_N} phrases · one try per phrase · no hints, no answer button · Speak mode is not used in the exam.</div>`:`<div class="row" style="justify-content:space-between">
       <div class="row"><span class="step" style="font-weight:600">Phrases per session</span><div class="stepper"><button onclick="S.count=Math.max(5,S.count-5);saveSettings();openPrepare(prep)">−</button><b>${S.count}</b><button onclick="S.count=Math.min(50,S.count+5);saveSettings();openPrepare(prep)">+</button></div></div>
       <div class="row"><span class="step" style="font-weight:600" title="Short phrases first: key word → half → full sentence">Build-up (word → phrase → sentence)</span><button class="sw ${S.build?'on':''}" onclick="S.build=!S.build;saveSettings();openPrepare(prep)"></button></div>
-    </div>
+    </div>`}
   </div>
   <div class="mf"><button class="btn" onclick="openSettings(false)"><i class="fa-solid fa-sliders"></i> Settings</button><button class="btn pri" id="startBtn" ${pool.length?'':'disabled'} onclick="startPractice()">Start practice <i class="fa-solid fa-arrow-right"></i></button></div>`;
   $('modalBg').classList.add('show');
@@ -610,8 +660,10 @@ function buildPool(o){
   if(o.kind==='one') ps=phrases.filter(p=>o.ids.includes(p.id));
   else if(o.kind==='review'){ ps=phrases.filter(isDue).sort((a,b)=>cardOf(a).due<cardOf(b).due?-1:1); if(!ps.length) ps=shuffle(phrases.filter(p=>!isNew(p))); if(!ps.length) ps=phrases.slice(); }
   else if(o.kind==='mistakes') ps=phrases.filter(hasErr).sort((a,b)=>(cardOf(b).err||0)-(cardOf(a).err||0));
+  else if(o.kind==='all') ps=[...shuffle(phrases.filter(isDue)),...shuffle(phrases.filter(isNew)),...shuffle(phrases.filter(p=>!isDue(p)&&!isNew(p)))];
+  else if(o.kind==='exam'){ const learned=shuffle(phrases.filter(p=>!isNew(p))), rest=shuffle(phrases.filter(isNew)); ps=[...learned.slice(0,14),...rest,...learned.slice(14)].slice(0,EXAM_N); ps=shuffle(ps); }
   else { const d=phrases.filter(p=>deckOf(p)===o.deck); ps=[...d.filter(isDue),...shuffle(d.filter(isNew)),...shuffle(d.filter(p=>!isDue(p)&&!isNew(p)))]; }
-  if(S.mode==='trans') ps=ps.filter(p=>p.pt);
+  if(o.kind!=='exam'||S.mode==='trans'){ if(S.mode==='trans') ps=ps.filter(p=>p.pt); }
   return ps;
 }
 
@@ -649,11 +701,11 @@ function stepsFor(text){
   return out.filter((s,i)=>out.indexOf(s)===i && tokens(s).length);
 }
 function startPractice(){
-  const pool=buildPool(prep).slice(0,prep.kind==='one'?prep.ids.length:S.count);
+  const pool=buildPool(prep).slice(0,prep.kind==='one'?prep.ids.length:prep.kind==='exam'?EXAM_N:S.count);
   if(!pool.length) return;
   closeModal();
-  const items=pool.map(p=>({p,steps:stepsFor(p.en)}));
-  P={cid:'pgs-'+Date.now(),startTs:Date.now(),date:TODAY(),kind:prep.kind,deck:prep.kind==='deck'?prep.deck:prep.kind==='review'?'Review':prep.kind==='mistakes'?'Mistakes':deckOf(pool[0]),mode:S.mode,diff:S.diff,items,i:0,step:0,score:0,streak:0,best:0,n:0,clean:0,hints:0,reveals:0,rv:0,sp90:0,missed:[],active:0,lastAct:Date.now(),done:false,total:items.reduce((a,x)=>a+x.steps.length,0),pos:0};
+  const items=pool.map(p=>({p,steps:prep.kind==='exam'?[p.en]:stepsFor(p.en)}));
+  P={cid:'pgs-'+Date.now(),startTs:Date.now(),date:TODAY(),kind:prep.kind,deck:prep.kind==='deck'?prep.deck:prep.kind==='review'?'Review':prep.kind==='mistakes'?'Mistakes':prep.kind==='all'?'All decks':prep.kind==='exam'?'Weekly exam':deckOf(pool[0]),exam:prep.kind==='exam',week:prep.week||null,mode:prep.kind==='exam'&&S.mode==='speak'?'audio':S.mode,diff:S.diff,items,i:0,step:0,score:0,streak:0,best:0,n:0,clean:0,hints:0,reveals:0,rv:0,sp90:0,missed:[],active:0,lastAct:Date.now(),done:false,total:items.reduce((a,x)=>a+x.steps.length,0),pos:0};
   $('practice').classList.add('show'); document.body.style.overflow='hidden';
   $('pTitle').textContent=P.deck; $('spdV').textContent=S.speed.toFixed(1)+'×';
   clearInterval(clock); clock=setInterval(tickClock,1000); tickClock();
@@ -681,8 +733,9 @@ function renderEx(){
   const prompt=P.mode==='trans'?`<div class="prompt">Type it in English</div><div class="ptxt">${esc(E.final?E.p.pt:E.p.pt)}</div>${!E.final?'<div class="small">Build-up: start with a piece of the sentence</div>':''}`
     :`${waveHtml()}<div class="prompt">Listen and type what you hear</div>`;
   body.innerHTML=`${ans}${prompt}<div class="words" id="words">${E.words.map((w,i)=>`<input data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" size="${Math.max(inputWidth(w),E.hintAt===i?w.replace(/[^A-Za-z0-9']/g,'').length+1:0,String(E.typed[i]||'').length+1)}" placeholder="${esc(E.hintAt===i?w.replace(/[^A-Za-z0-9']/g,''):placeholderFor(w))}" class="${E.ok[i]===true?'ok':E.ok[i]===false?'bad':''}" ${E.ok[i]===true?'readonly':''} value="${esc(E.typed[i]||'')}">`).join('')}</div>
-    <div class="msg ${E.msgCls||''}" id="msg">${E.msg||'Space: next word · Enter: check · Punctuation optional'}</div>`;
-  bot.innerHTML=`<button onclick="replay()"><kbd>Ctrl</kbd><kbd>'</kbd> Replay</button><button onclick="hint()"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>;</kbd> Hint for this word</button><button onclick="check()"><kbd>Enter</kbd> Check</button><button onclick="reveal()"><kbd>Ctrl</kbd><kbd>;</kbd> ${E.showAns?'Hide':'Show'} answer</button>`;
+    <div class="msg ${E.msgCls||''}" id="msg">${E.msg||(P.exam?'Exam: one try per phrase · no hints · Enter to check':'Space: next word · Enter: check · Punctuation optional')}</div>`;
+  bot.innerHTML=P.exam?`<button onclick="replay()"><kbd>Ctrl</kbd><kbd>'</kbd> Replay</button><button onclick="check()"><kbd>Enter</kbd> Check — one try, no hints</button>`
+    :`<button onclick="replay()"><kbd>Ctrl</kbd><kbd>'</kbd> Replay</button><button onclick="hint()"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>;</kbd> Hint for this word</button><button onclick="check()"><kbd>Enter</kbd> Check</button><button onclick="reveal()"><kbd>Ctrl</kbd><kbd>;</kbd> ${E.showAns?'Hide':'Show'} answer</button>`;
   const ins=[...body.querySelectorAll('.words input')];
   ins.forEach(inp=>{
     inp.addEventListener('input',e=>{ act(); const i=+inp.dataset.i; let v=inp.value; if(/\s/.test(v)){ v=v.replace(/\s+/g,''); inp.value=v; focusNext(i); } E.typed[i]=v; growInput(inp,i); if(E.ok[i]===false){ E.ok[i]=undefined; inp.classList.remove('bad'); } sndKey(); });
@@ -707,14 +760,15 @@ function check(){
   if(E.typed.filter(Boolean).length<E.words.length && !E.typed.some(Boolean)){ E.msg='Type the words first'; E.msgCls='bad'; renderEx(); return; }
   let all=true; E.words.forEach((w,i)=>{ const ok=norm(E.typed[i])===norm(w); E.ok[i]=ok; if(!ok) all=false; });
   if(all){ solve(); return; }
+  if(P.exam){ E.mistakes++; E.revealed=true; E.wrongTyped=E.typed.join(' '); sndBad(); solve(0); return; } // exam: one try per phrase
   E.mistakes++; E.msg='Fix the marked words. The rest is kept.'; E.msgCls='bad'; E.cur=E.ok.findIndex(x=>x===false); sndBad(); renderEx();
 }
 function hint(){
-  if(!E||E.solved||P.mode==='speak') return; act();
+  if(!E||E.solved||P.mode==='speak'||P.exam) return; act();
   const i=E.cur!=null&&E.ok[E.cur]!==true?E.cur:E.words.findIndex((w,j)=>E.ok[j]!==true);
   if(i<0) return; E.hint=true; E.hintAt=i; E.typed[i]=''; E.ok[i]=undefined; E.cur=i; E.msg='Use the hint and type the word yourself.'; E.msgCls=''; renderEx();
 }
-function reveal(){ if(!E) return; act(); if(E.solved){ retry(); return; } E.showAns=!E.showAns; if(E.showAns) E.revealed=true; renderEx(); lookupWords(E.words); }
+function reveal(){ if(!E) return; act(); if(P.exam) return; if(E.solved){ retry(); return; } E.showAns=!E.showAns; if(E.showAns) E.revealed=true; renderEx(); lookupWords(E.words); }
 function replay(){ act(); if(E) speak(E.text); }
 function points(){ if(E.revealed) return 20; if(E.hint) return 50; if(E.mistakes) return 70; return 100; }
 function solve(extraPts){
@@ -738,11 +792,13 @@ function solve(extraPts){
 function renderSuccess(){
   const body=$('pBody'), bot=$('pBottom');
   const showPt=E.final&&E.p.pt;
-  body.innerHTML=`<div class="gain">${E.pts>=100?'Another exercise learned':E.revealed?'Seen — it will come back soon':'Done — keep practising this one'}<small>+${E.pts} pts</small></div>
+  const head=P.exam?(E.revealed?`<div class="gain" style="color:var(--pink)">Not quite — this is the right answer<small>You typed: “${esc(E.wrongTyped||'')}”</small></div>`:`<div class="gain">Correct ✓<small>+${E.pts} pts</small></div>`)
+    :`<div class="gain">${E.pts>=100?'Another exercise learned':E.revealed?'Seen — it will come back soon':'Done — keep practising this one'}<small>+${E.pts} pts</small></div>`;
+  body.innerHTML=`${head}
     <div class="wcards">${answerCards(tokens(E.text),true)}</div>
     <div class="ptrans">${showPt?`<span>${esc(E.p.pt)}</span>`:''}<button onclick="saveWords()"><i class="fa-regular fa-bookmark"></i> Save words</button><button onclick="noteHere()"><i class="fa-regular fa-note-sticky"></i> Add note</button></div>
     <div id="saveBox"></div>`;
-  bot.innerHTML=`<button onclick="replay()"><kbd>Ctrl</kbd><kbd>'</kbd> Replay</button><button onclick="next()"><kbd>Enter</kbd>/<kbd>Space</kbd> Next exercise</button><button onclick="retry()"><kbd>Ctrl</kbd><kbd>;</kbd> Try this one again</button>`;
+  bot.innerHTML=`<button onclick="replay()"><kbd>Ctrl</kbd><kbd>'</kbd> Replay</button><button onclick="next()"><kbd>Enter</kbd>/<kbd>Space</kbd> Next exercise</button>${P.exam?'':`<button onclick="retry()"><kbd>Ctrl</kbd><kbd>;</kbd> Try this one again</button>`}`;
 }
 function next(){
   if(!P) return; act(); speakToken++; if(window.speechSynthesis) speechSynthesis.cancel();
@@ -839,7 +895,7 @@ function sessMinutes(){ return P&&P.n?Math.max(1,Math.round(P.active/60)):0; }
 async function persistSession(){
   if(!P||!P.n) return 0;
   const minutes=sessMinutes(), acc=Math.round(P.clean/P.n*1000)/10;
-  const sum={deck:P.deck,mode:P.mode,diff:P.diff,kind:P.kind,n:P.n,clean:P.clean,score:P.score,best:P.best,acc,hints:P.hints,reveals:P.reveals,rv:P.rv,sp90:P.sp90,s:hhmm(P.startTs),e:hhmm(Date.now()),ids:P.items.slice(0,P.i+1).map(x=>x.p.id)};
+  const sum={deck:P.deck,mode:P.mode,diff:P.diff,kind:P.kind,n:P.n,clean:P.clean,score:P.score,best:P.best,acc,hints:P.hints,reveals:P.reveals,rv:P.rv,sp90:P.sp90,exam:P.exam||undefined,week:P.week||undefined,correct:P.exam?P.clean:undefined,total:P.exam?P.items.length:undefined,s:hhmm(P.startTs),e:hhmm(Date.now()),ids:P.items.slice(0,P.i+1).map(x=>x.p.id)};
   const row=Object.assign({cid:P.cid,date:P.date,min:minutes},sum), k=sessions.findIndex(x=>x.cid===P.cid);
   if(k>=0) sessions[k]=row; else sessions.push(row);
   if(sb) saved(await sb.from('fitness_log').upsert({cid:P.cid,kind:'pg_session',entry_date:P.date,num1:minutes,num2:P.score,label:JSON.stringify(sum)},{onConflict:'cid'}));
@@ -854,6 +910,7 @@ async function finish(){
   const missed=P.missed.map(id=>phrases.find(p=>p.id===id)).filter(Boolean);
   const rec=records();
   $('pBar').style.width='100%';
+  if(P.exam){ renderExamResult(minutes); return; }
   $('pBody').innerHTML=`<div class="sum"><div class="gain" style="font-size:24px">Session complete 🎉<small>${esc(P.deck)} · ${minutes} min added to Weekly Goals (active English)</small></div>
     <div class="big"><div class="st"><div class="k">Score</div><div class="v" style="color:var(--violet)">${P.score}</div>${P.score>=rec.score&&P.score>0?'<div class="s">🏆 best session!</div>':''}</div><div class="st"><div class="k">Accuracy</div><div class="v">${acc}%</div><div class="s">first try</div></div><div class="st"><div class="k">Best streak</div><div class="v" style="color:var(--amber)">${P.best}</div></div><div class="st"><div class="k">Time</div><div class="v">${$('pTime').textContent}</div><div class="s">${P.hints} hints · ${P.reveals} answers shown</div></div></div>
     ${missed.length?`<div class="card"><h2><i class="fa-solid fa-circle-xmark" style="color:var(--red)"></i> To practise again <span class="sub">${missed.length}</span></h2><div class="list">${missed.map(p=>`<div class="it"><div><div class="en">${esc(p.en)}</div><div class="pt">${esc(p.pt)}</div></div></div>`).join('')}</div></div>`:'<div class="muted" style="text-align:center">Everything right on the first try. 💪</div>'}
