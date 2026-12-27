@@ -643,13 +643,14 @@ function openPrepare(o){
 }
 function closeModal(){ $('modalBg').classList.remove('show'); }
 function openSettings(inPractice){
-  const voices=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang));
+  const voices=enVoices(), auto=voices[0];
   $('modal').innerHTML=`<div class="mh"><h2>Settings</h2><button class="btn sm" onclick="${inPractice?'closeModal()':'openPrepare(prep)'}"><i class="fa-solid fa-xmark"></i></button></div><div class="mb">
     <div class="set"><span>Exercise audio</span><button class="sw ${S.audio?'on':''}" onclick="S.audio=!S.audio;saveSettings();openSettings(${inPractice})"></button></div>
     <div class="set"><span>Typing &amp; feedback sounds</span><button class="sw ${S.sounds?'on':''}" onclick="S.sounds=!S.sounds;saveSettings();openSettings(${inPractice})"></button></div>
     <div class="set"><span>Times the audio plays</span><div class="stepper"><button onclick="chgSet('reps',-1);openSettings(${inPractice})">−</button><b>${S.reps}</b><button onclick="chgSet('reps',1);openSettings(${inPractice})">+</button></div></div>
     <div class="set"><span>Speed</span><div class="stepper"><button onclick="chgSet('speed',-0.1);openSettings(${inPractice})">−</button><b>${S.speed.toFixed(1)}×</b><button onclick="chgSet('speed',0.1);openSettings(${inPractice})">+</button></div></div>
-    <div class="set"><span>Voice</span><select class="in" style="width:auto;max-width:260px" onchange="S.voice=this.value;saveSettings();speak('This is my voice.',1)"><option value="">Default English voice</option>${voices.map(v=>`<option ${S.voice===v.name?'selected':''} value="${esc(v.name)}">${esc(v.name)} (${v.lang})</option>`).join('')}</select></div>
+    <div class="set"><span>Voice</span><select class="in" style="width:auto;max-width:300px" onchange="S.voice=this.value;saveSettings();speak('Hi, this is how I sound. Shall we start the meeting?',1)"><option value="">Auto${auto?' · '+esc(auto.name.replace(/^Microsoft |^Google /,'')):''}</option>${ACCENTS.map(([c,lbl])=>{ const g=voices.filter(v=>accentOf(v)===c); return g.length?`<optgroup label="${lbl}">${g.map(v=>`<option ${S.voice===v.name?'selected':''} value="${esc(v.name)}">${esc(v.name.replace(/^Microsoft |^Google /,''))}${natural(v)?'':' ✨'}</option>`).join('')}</optgroup>`:''; }).join('')}</select></div>
+    <div class="small" style="padding:.5rem 0 0">${voices.some(v=>accentOf(v)==='NZ')?'🇳🇿 New Zealand voices found — Auto uses them.':'No 🇳🇿 New Zealand voice in this browser. Open Phrase Gym in <b>Microsoft Edge</b> to get “Mitchell” and “Molly” (New Zealand, natural). Closest here: 🇦🇺 Australia, then 🇬🇧 UK.'} ✨ = natural / online voice.</div>
   </div><div class="mf"><span class="small">Saved on this device.</span><button class="btn pri" onclick="${inPractice?'closeModal()':'openPrepare(prep)'}">Close <i class="fa-solid fa-check"></i></button></div>`;
   $('modalBg').classList.add('show');
 }
@@ -671,7 +672,12 @@ function buildPool(o){
 // AUDIO: text-to-speech + little feedback sounds
 // =====================================================================
 let speakToken=0;
-function pickVoice(){ const vs=window.speechSynthesis?speechSynthesis.getVoices():[]; return vs.find(v=>v.name===S.voice)||vs.find(v=>/en-US/i.test(v.lang)&&/Google|Natural|Samantha|Aria|Jenny/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang)); }
+// Voices come from the browser / OS. Grouped by accent; New Zealand first (your manager's accent), then the closest ones.
+const ACCENTS=[['NZ','🇳🇿 New Zealand'],['AU','🇦🇺 Australia'],['GB','🇬🇧 United Kingdom'],['IE','🇮🇪 Ireland'],['US','🇺🇸 United States'],['CA','🇨🇦 Canada'],['ZA','🇿🇦 South Africa'],['IN','🇮🇳 India'],['','🌐 Other English']];
+const accentOf=v=>{ const m=/^en[-_]([a-z]{2})/i.exec(v.lang||''); const c=m?m[1].toUpperCase():''; return c==='UK'?'GB':(ACCENTS.some(a=>a[0]===c)?c:''); };
+const natural=v=>/Natural|Online|Neural|Google/i.test(v.name)?0:1;
+function enVoices(){ const vs=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang)); return vs.sort((a,b)=>ACCENTS.findIndex(x=>x[0]===accentOf(a))-ACCENTS.findIndex(x=>x[0]===accentOf(b))||natural(a)-natural(b)||a.name.localeCompare(b.name)); }
+function pickVoice(){ const vs=enVoices(); return vs.find(v=>v.name===S.voice)||vs[0]; }   // auto = first in the list (New Zealand when available)
 function speak(text,times){
   if(!window.speechSynthesis||!text) return;
   speechSynthesis.cancel(); const tok=++speakToken; let n=times||S.reps;
@@ -682,7 +688,7 @@ function speak(text,times){
     speechSynthesis.speak(u); };
   one();
 }
-if(window.speechSynthesis) speechSynthesis.onvoiceschanged=()=>{};
+if(window.speechSynthesis) speechSynthesis.onvoiceschanged=()=>{ if($('modalBg').classList.contains('show')&&$('modal').innerHTML.includes('Settings</h2>')) openSettings($('practice').classList.contains('show')); };
 let actx=null;
 function tone(f,d,type,vol){ if(!S.sounds) return; try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); const o=actx.createOscillator(),g=actx.createGain(); o.type=type||'sine'; o.frequency.value=f; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(vol||.12,actx.currentTime); g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d); o.start(); o.stop(actx.currentTime+d); }catch(e){} }
 const sndOk=()=>{ tone(660,.12); setTimeout(()=>tone(990,.18),110); };
