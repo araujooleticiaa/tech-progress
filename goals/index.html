@@ -621,7 +621,7 @@ async function loadAll(){
       else if(r.kind==='review'){ try{ game.reviews[r.entry_date]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='weight') game.weights.push({cid:r.cid,date:r.entry_date,kg:+r.num1||0});
       else if(r.kind==='timer_active'){ try{ timer=Object.assign({start:+r.num1},JSON.parse(r.label||'{}')); }catch(e){} }
-      else if(r.kind==='session'){ try{ const j=JSON.parse(r.label||'{}'); (sessions[r.entry_date]=sessions[r.entry_date]||[]).push({a:j.a,s:j.s,e:j.e,min:+r.num1||0}); }catch(e){} }
+      else if(r.kind==='session'){ try{ const j=JSON.parse(r.label||'{}'); (sessions[r.entry_date]=sessions[r.entry_date]||[]).push({a:j.a,s:j.s,e:j.e,min:+r.num1||0,cid:r.cid}); }catch(e){} }
       else if(r.kind==='passive_meta'){ try{ passiveMeta[r.cid.replace('pm-','')]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='toggl_hist') game.hist[r.label]=(+r.num1||0);
       else if(r.kind==='sick') game.sick.add(r.entry_date);
@@ -642,6 +642,8 @@ async function loadAll(){
     // Timed sessions are proof: a day never shows less solo / treadmill than its recorded timer sessions
     // (protects against the minutes row being lost or lowered by an accidental −30m / Set).
     Object.keys(sessions).forEach(d=>{ const x=day(d);
+      const pm=sessions[d].filter(b=>b.a==='preply').reduce((a,b)=>a+(+b.min||0),0); if(pm>0) x.preplyMin=pm;
+      const cm=sessions[d].filter(b=>b.a==='conv').reduce((a,b)=>a+(+b.min||0),0); if(cm>0) x.convMin=cm;
       const ts=sessions[d].filter(b=>b.a==='solo').reduce((a,b)=>a+(+b.min||0),0); if(ts>(x.solo||0)) x.solo=ts;
       const tt=sessions[d].filter(b=>b.a==='tread').reduce((a,b)=>a+(+b.min||0),0); if(tt>(x.tread||0)) x.tread=tt; });
     dataLoaded=true;
@@ -962,7 +964,7 @@ const XP_PER_LEVEL=7500, MAX_LEVEL=12, B1_XP=XP_PER_LEVEL*MAX_LEVEL;
 function histXp(){ return Math.round((game.hist['English']||0)*3 + (game.hist['listen english']||0)); }
 function xpTotals(){
   let act=0, pas=0, preply=0;
-  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.tech||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60; pas+=x.passive||0; if(x.preply) preply++; if(x.conv) preply++; }
+  for(let d=PLAN_START; d<=TODAY; d=addDays(d,1)){ const x=data[d]; if(!x) continue; act+=(x.solo||0)+(x.tech||0)+(x.preply?(x.preplyMin||50):0)+(x.conv?(x.convMin||CONV_MIN):0)+(x.speakSec||0)/60; pas+=x.passive||0; if(x.preply) preply++; if(x.conv) preply++; }
   const planXp=Math.round(act*3+pas) - 5000*r365().zeros.filter(z=>z.level>=3).length; // 3rd zero day: −5,000 XP
   return {xp:planXp+histXp(), planXp, act, pas, preply};
 }
@@ -1048,7 +1050,7 @@ async function claimReward(cid){
 //  sick day: 1 per quarter, declared on the day, still needs 10 min of active English.
 const START_365='2026-12-23', BASE_MIN=30;
 function journalMin(d){ return Math.min(30, Math.round(game.journal.filter(j=>j.date===d).reduce((a,j)=>a+j.words,0)/6)); } // ~6 words a minute
-function activeMin(d){ const x=data[d]||{}; return Math.round((x.solo||0)+(x.tech||0)+(x.preply?50:0)+(x.conv?CONV_MIN:0)+(x.speakSec||0)/60+journalMin(d)); }
+function activeMin(d){ const x=data[d]||{}; return Math.round((x.solo||0)+(x.tech||0)+(x.preply?(x.preplyMin||50):0)+(x.conv?(x.convMin||CONV_MIN):0)+(x.speakSec||0)/60+journalMin(d)); }
 function anyEnglish(d){ const x=data[d]||{}; return activeMin(d)>0 || (x.passive||0)>0; }
 const PEN={
   1:{title:'1st zero day', tasks:[['auto','Recovery day: 60 min of active English the next day'],['t','7 days without Instagram'],['t','Record a 3-min audio in English: why I failed and what I change']]},
@@ -1310,7 +1312,7 @@ const DEFAULT_PLAN={
   5:[['tread','Treadmill','08:00','10:00'],['solo','Solo','12:15','12:45']],
   6:[['tread','Treadmill','08:00','10:00'],['solo','Solo','12:15','12:45']],
 };
-const DONE_COLORS={tread:'#5b8cff',passive:'#28d9b0',solo:'#ffb43d',treino:'#ff5b9c',pg:'#a68bff'};
+const DONE_COLORS={tread:'#5b8cff',passive:'#28d9b0',solo:'#ffb43d',treino:'#ff5b9c',pg:'#a68bff',preply:'#7c5bff',conv:'#b39cff',boxe:'#ff7a45'};
 function yOf(hmStr){ const m=hmToMin(hmStr); return Math.max(0,Math.min((CAL_END-CAL_START)*60,m-CAL_START*60))*CAL_PX/60; }
 function blockStyle(s,e){ const top=yOf(s), h=Math.max(12,yOf(e)-top); return `top:${top}px;height:${h}px`; }
 // The plan is editable and saved in fitness_log (kind 'plan', cid plan-leticia, label = JSON). Until edited, DEFAULT_PLAN is used.
@@ -1341,7 +1343,7 @@ function renderCal(){
     // done blocks with real times
     const done=[
       ...prow.filter(r=>r.start_time&&r.end_time).map(r=>{ const m=passiveMeta[r.id]||{}; return `<div class="blk done" style="${blockStyle(r.start_time,r.end_time)};background:${DONE_COLORS.passive}" title="Passive ${r.start_time}–${r.end_time}${m.desc?' · '+esc(m.desc):''}">🎧 ${m.desc?esc(m.desc):hhmm(r.minutes)}</div>`; }),
-      ...sess.map(b=>`<div class="blk done" style="${blockStyle(b.s,b.e)};background:${DONE_COLORS[b.a]||'#888'}" title="${b.a==='pg'?'Phrase Gym':b.a} ${b.s}–${b.e}">${b.a==='tread'?'🚶':b.a==='treino'?'🏋️':b.a==='pg'?'🗣️':'📖'} ${hhmm(b.min)}</div>`),
+      ...sess.map(b=>`<div class="blk done" style="${blockStyle(b.s,b.e)};background:${DONE_COLORS[b.a]||'#888'}" title="${b.a==='pg'?'Phrase Gym':b.a} ${b.s}–${b.e}">${b.a==='tread'?'🚶':b.a==='treino'?'🏋️':b.a==='pg'?'🗣️':b.a==='preply'||b.a==='conv'?'👩‍🏫':b.a==='boxe'?'🥊':'📖'} ${hhmm(b.min)}</div>`),
     ].join('');
     // minutes without a time (added with +30m)
     const timedT=sess.filter(b=>b.a==='tread').reduce((a,b)=>a+b.min,0), timedS=sess.filter(b=>b.a==='solo').reduce((a,b)=>a+b.min,0);
@@ -1429,13 +1431,25 @@ async function calLog(){
       if(sb) await insertPassive(d,t.s,t.e,t.min,{desc:desc.trim(),tag});
     }else if(k==='conv' || (k==='preply' && (document.getElementById('cpConv')||{}).value==='conv')){
       await saveConv(d,true,(document.getElementById('cpConvType')||{}).value||CONV_TYPES[0]);
+      await saveTimedLog(d,'conv',t);
     }else{
       await setHabit(d,k,true);
+      await saveTimedLog(d,k,t);
     }
     closePop();
     setSync('fa-cloud',`${PLAN_KINDS[k]} logged for ${shortDate(d)}`,'var(--teal)');
     await loadAll();
   }catch(err){ cpMsg('Save failed — '+(err.message||err),'var(--red)'); }
+}
+// Class / conversation / gym / boxing logged from the calendar keep their real times and length
+// (a Preply class of 25 min counts 25 min, not 50). Logging the same thing again on that day replaces it.
+async function saveTimedLog(d,a,t){
+  if(!sb||!t) return;
+  const old=(sessions[d]||[]).filter(b=>b.a===a&&b.cid);
+  if(old.length) await sb.from('fitness_log').delete().in('cid',old.map(b=>b.cid));
+  sessions[d]=(sessions[d]||[]).filter(b=>b.a!==a);
+  const cid='sess-'+uid(); sessions[d].push({a,s:t.s,e:t.e,min:t.min,cid});
+  await sb.from('fitness_log').insert({cid,kind:'session',entry_date:d,num1:t.min,num2:null,label:JSON.stringify({a,s:t.s,e:t.e})});
 }
 async function calSavePlan(){
   if(!calSel||calSel.add) return;
@@ -1474,8 +1488,8 @@ const CATS=[
   {id:'tread',  name:'Treadmill',      color:'#5b8cff', min:x=>x.tread||0,        n:x=>(x.tread||0)>0},
   {id:'passive',name:'Passive English',color:'#28d9b0', min:x=>x.passive||0,      n:x=>(x.passive||0)>0},
   {id:'solo',   name:'Solo English',   color:'#ffb43d', min:x=>(x.solo||0)+(x.tech||0), n:x=>(x.solo||0)+(x.tech||0)>0},
-  {id:'preply', name:'Preply class',   color:'#7c5bff', min:x=>x.preply?50:0,     n:x=>!!x.preply},
-  {id:'conv',   name:'Conversation',   color:'#b39cff', min:x=>x.conv?CONV_MIN:0,  n:x=>!!x.conv},
+  {id:'preply', name:'Preply class',   color:'#7c5bff', min:x=>x.preply?(x.preplyMin||50):0,     n:x=>!!x.preply},
+  {id:'conv',   name:'Conversation',   color:'#b39cff', min:x=>x.conv?(x.convMin||CONV_MIN):0,  n:x=>!!x.conv},
   {id:'treino', name:'Gym',            color:'#ff5b9c', min:x=>x.treino?(x.gymMin||45):0,     n:x=>!!x.treino},
   {id:'boxe',   name:'Boxing',         color:'#ff7a45', min:x=>x.boxe?60:0,       n:x=>!!x.boxe},
   {id:'speak',  name:'Speaking',       color:'#ff8fb8', min:x=>(x.speakSec||0)/60, n:x=>(x.speakSec||0)>0},
