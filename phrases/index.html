@@ -116,9 +116,9 @@ input.in:focus,textarea.in:focus{outline:none;border-color:var(--accent)}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
 .sw.on{background:var(--accent-2)}.sw.on::after{left:21px}
 /* ---------- practice ---------- */
-#practice{position:fixed;inset:0;background:var(--bg);z-index:60;display:none;flex-direction:column}
+#practice{position:fixed;inset:0;max-width:100%;overflow:hidden;background:var(--bg);z-index:60;display:none;flex-direction:column}
 #practice.show{display:flex}
-.pt-top{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.6rem}
+.pt-top{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.6rem;gap:1rem}
 .pt-top .ttl{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
 .pt-top .ttl em{font-style:normal;font:700 12px 'JetBrains Mono',monospace;background:rgba(124,91,255,.18);color:var(--violet);padding:3px 9px;border-radius:9px}
 .pbar{height:9px;border-radius:6px;background:var(--card-2);margin:0 1.6rem;overflow:hidden}
@@ -131,7 +131,9 @@ input.in:focus,textarea.in:focus{outline:none;border-color:var(--accent)}
 .pt-tool .tr .pts b{color:var(--violet)}
 .speedpop{position:absolute;top:48px;left:1.6rem;background:var(--card-2);border:1px solid var(--border-glow);border-radius:12px;padding:.7rem;display:none;z-index:5}
 .speedpop.show{display:block}
-.pt-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem 1.2rem;gap:1rem;overflow:auto}
+.pt-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:1rem 1.2rem 1.5rem;gap:1rem;overflow-y:auto;overflow-x:hidden}
+.pt-body>:first-child{margin-top:auto}.pt-body>:last-child{margin-bottom:auto}   /* centred when it fits, scrolls from the top when it doesn't */
+.sum .card{width:100%}.sum .list{max-height:none}
 .wave{display:flex;gap:4px;align-items:center;height:34px;cursor:pointer}
 .wave i{width:4px;border-radius:3px;background:var(--amber);opacity:.85}
 .wave.play i{animation:wv .7s ease-in-out infinite alternate}
@@ -610,7 +612,7 @@ function renderExamResult(minutes){
     <div class="big"><div class="st"><div class="k">Score</div><div class="v" style="color:${pct>=80?'var(--green)':pct>=60?'var(--amber)':'var(--red)'}">${pct}%</div><div class="s">${cur.correct}/${cur.total} right</div></div><div class="st"><div class="k">vs last week</div><div class="v">${d==null?'—':(d>=0?'+':'')+d}</div><div class="s">${prev?examPct(prev)+'% last time':'first exam'}</div></div><div class="st"><div class="k">Time</div><div class="v">${$('pTime').textContent}</div></div><div class="st"><div class="k">Points</div><div class="v" style="color:var(--violet)">${P.score}</div></div></div>
     ${wrong.length?`<div class="card"><h2><i class="fa-solid fa-circle-xmark" style="color:var(--red)"></i> To review <span class="sub">${wrong.length} · they come back tomorrow</span></h2><div class="list">${wrong.map(p=>`<div class="it"><div><div class="en">${esc(p.en)}</div><div class="pt">${esc(p.pt)}</div></div></div>`).join('')}</div></div>`:'<div class="muted" style="text-align:center">Perfect exam. 🏆</div>'}
     <div class="row" style="justify-content:center;margin-top:1rem">${wrong.length?`<button class="btn pri" onclick="prep={kind:'one',ids:${JSON.stringify(wrong.map(p=>p.id)).replace(/"/g,'&quot;')}};startPractice()"><i class="fa-solid fa-rotate"></i> Practise the wrong ones</button>`:''}<button class="btn" onclick="exitPractice(true);location.hash='#exams'">See history</button></div></div>`;
-  $('pBottom').innerHTML='';
+  $('pBottom').innerHTML=''; $('pBody').scrollTop=0;
 }
 
 // =====================================================================
@@ -712,7 +714,7 @@ function startPractice(){
   closeModal();
   const items=pool.map(p=>({p,steps:prep.kind==='exam'?[p.en]:stepsFor(p.en)}));
   P={cid:'pgs-'+Date.now(),startTs:Date.now(),date:TODAY(),kind:prep.kind,deck:prep.kind==='deck'?prep.deck:prep.kind==='review'?'Review':prep.kind==='mistakes'?'Mistakes':prep.kind==='all'?'All decks':prep.kind==='exam'?'Weekly exam':deckOf(pool[0]),exam:prep.kind==='exam',week:prep.week||null,mode:prep.kind==='exam'&&S.mode==='speak'?'audio':S.mode,diff:S.diff,items,i:0,step:0,score:0,streak:0,best:0,n:0,clean:0,hints:0,reveals:0,rv:0,sp90:0,missed:[],active:0,lastAct:Date.now(),done:false,total:items.reduce((a,x)=>a+x.steps.length,0),pos:0};
-  $('practice').classList.add('show'); document.body.style.overflow='hidden';
+  $('practice').classList.add('show'); document.body.style.overflow='hidden'; document.documentElement.style.overflow='hidden';
   $('pTitle').textContent=P.deck; $('spdV').textContent=S.speed.toFixed(1)+'×';
   clearInterval(clock); clock=setInterval(tickClock,1000); tickClock();
   loadExercise();
@@ -921,13 +923,13 @@ async function finish(){
     <div class="big"><div class="st"><div class="k">Score</div><div class="v" style="color:var(--violet)">${P.score}</div>${P.score>=rec.score&&P.score>0?'<div class="s">🏆 best session!</div>':''}</div><div class="st"><div class="k">Accuracy</div><div class="v">${acc}%</div><div class="s">first try</div></div><div class="st"><div class="k">Best streak</div><div class="v" style="color:var(--amber)">${P.best}</div></div><div class="st"><div class="k">Time</div><div class="v">${$('pTime').textContent}</div><div class="s">${P.hints} hints · ${P.reveals} answers shown</div></div></div>
     ${missed.length?`<div class="card"><h2><i class="fa-solid fa-circle-xmark" style="color:var(--red)"></i> To practise again <span class="sub">${missed.length}</span></h2><div class="list">${missed.map(p=>`<div class="it"><div><div class="en">${esc(p.en)}</div><div class="pt">${esc(p.pt)}</div></div></div>`).join('')}</div></div>`:'<div class="muted" style="text-align:center">Everything right on the first try. 💪</div>'}
     <div class="row" style="justify-content:center;margin-top:1rem">${missed.length?`<button class="btn pri" onclick="prep={kind:'one',ids:${JSON.stringify(missed.map(p=>p.id)).replace(/"/g,'&quot;')}};startPractice()"><i class="fa-solid fa-rotate"></i> Practise these now</button>`:''}<button class="btn" onclick="exitPractice(true)">Done</button></div></div>`;
-  $('pBottom').innerHTML='';
+  $('pBottom').innerHTML=''; $('pBody').scrollTop=0;
 }
 async function exitPractice(force){
   speakToken++; if(window.speechSynthesis) speechSynthesis.cancel();
   if(P&&!P.done&&P.n>0&&!force){ await finish(); return; }   // leaving mid-way still saves what you did
   clearInterval(clock); P=null; E=null;
-  $('practice').classList.remove('show'); document.body.style.overflow=''; route();
+  $('practice').classList.remove('show'); document.body.style.overflow=''; document.documentElement.style.overflow=''; route();
 }
 
 // =====================================================================
