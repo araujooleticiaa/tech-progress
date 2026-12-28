@@ -447,7 +447,7 @@ body{
   </div>
 
   <div class="sec-title"><i class="fa-solid fa-list-check"></i> Detailed study plan<span class="day-badge" id="dayTotal">60 min</span></div>
-  <p class="min-hint"><i class="fa-solid fa-battery-quarter"></i> <b>Busy day?</b> Tap the <b>circle</b> of a task to mark it done. Do the <b>30-min minimum</b> (10 min listening with transcript + 10 min Anki + 10 min speaking out loud) and mark the day. That's exactly the daily minimum of the 365 challenge. Every task you tick counts as active English in Weekly Goals and in the 365 challenge.</p>
+  <p class="min-hint"><i class="fa-solid fa-battery-quarter"></i> <b>Busy day?</b> Tap the <b>circle</b> of a task to mark it done. Only <b>today's</b> tasks add minutes to Weekly Goals; ticking other days just marks them done. Do the <b>30-min minimum</b> (10 min listening with transcript + 10 min Anki + 10 min speaking out loud) and mark the day. That's exactly the daily minimum of the 365 challenge. Every task you tick counts as active English in Weekly Goals and in the 365 challenge.</p>
   <div class="day-tabs" id="dayTabs"></div>
   <div id="makeupBar"></div>
   <div class="tasks" id="taskList"></div>
@@ -1320,7 +1320,10 @@ function navWeek(dir){
 function toggle(i){
   const k=key(cur,i);
   if(done.has(k))done.delete(k);else done.add(k);
-  { const t=(DAYS[cur]&&DAYS[cur].tasks||[])[i]; syncTechTask(k,taskMinutes(t),done.has(k),t&&t.title); }
+  { const t=(DAYS[cur]&&DAYS[cur].tasks||[])[i];
+    // Only tasks ticked on TODAY's tab add minutes to Weekly Goals (catching up past days marks them done, without fake minutes today)
+    if(done.has(k)){ if(isTodayTab(weekIdx,cur)) syncTechTask(k,taskMinutes(t),true,t&&t.title); }
+    else syncTechTask(k,taskMinutes(t)||1,false,t&&t.title); }
   done.delete(skipKey(weekIdx,cur)); // starting a skipped day clears the skip (you came back to do it)
   localStorage.setItem(DONE_KEY,JSON.stringify([...done]));
   renderTabs();renderTasks();updateXP();updateProgress();saveToCloud();

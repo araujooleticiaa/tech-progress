@@ -1420,6 +1420,8 @@ async function calLog(){
   if(!calSel||calSel.add) return;
   const {i,j,d}=calSel, k=planBlocks[i][j][0], t=cpTimes();
   if(!t){ cpMsg('End must be after start.','var(--red)'); return; }
+  { const now=new Date(), nowMin=now.getHours()*60+now.getMinutes();   // only log what already happened
+    if(d>TODAY || (d===TODAY && hmToMin(t.e)>nowMin+2)){ cpMsg('That time hasn\'t happened yet — set the real start and end.','var(--red)'); return; } }
   cpMsg('Saving…');
   try{
     if(k==='tread'||k==='solo'){
