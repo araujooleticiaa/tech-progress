@@ -32,8 +32,8 @@ a{color:inherit}
 .side .foot a{color:var(--text-2);text-decoration:none}
 .main{padding:2rem 2.2rem 4rem;max-width:1200px;width:100%;min-width:0;margin:0 auto}
 /* bigger on large screens, like a browser zoom (keeps the layout centred) */
-@media(min-width:1350px){body{zoom:1.1}}
-@media(min-width:1750px){body{zoom:1.22}}
+@media(min-width:1350px){.layout{zoom:1.1}.side{height:calc(100vh / 1.1)}.layout{min-height:calc(100vh / 1.1)}.pt-body{font-size:105%}}
+@media(min-width:1750px){.layout{zoom:1.22}.side{height:calc(100vh / 1.22)}.layout{min-height:calc(100vh / 1.22)}}
 .ph{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
 .ph h1{font-size:23px;font-weight:800;letter-spacing:-.02em}
 .ph p{font-size:13.5px;color:var(--text-2);margin-top:3px}
@@ -714,12 +714,22 @@ function renderDialog(){
   $('pBody').innerHTML=`<div style="width:100%;max-width:760px">${bubbles}</div>
     ${myTurn()?`<div class="spk"><button class="mic ${D.listening?'rec':''}" onclick="dlMic()"><i class="fa-solid fa-microphone"></i></button>
       <div class="msg ${D.msgCls||''}">${D.msg||(D.ok?'Nice!':'Your line — tap the mic and say it')}</div>${D.said?`<div class="heard">I heard: “${esc(D.said.heard)}” · <b>${Math.round(D.said.score*100)}%</b></div>`:''}
-      <div class="row" style="justify-content:center"><button class="btn sm" onclick="speak(D.d.lines[D.i].text,1,voiceFor(D.d.lines[D.i].who))"><i class="fa-solid fa-volume-high"></i> Hear the line</button><button class="btn sm" onclick="toggleRecord()">${mediaRec&&mediaRec.state==='recording'?'<i class="fa-solid fa-stop"></i> Stop':'<i class="fa-solid fa-circle" style="color:var(--red)"></i> Record me'}</button>${myAudioUrl?`<button class="btn sm" onclick="new Audio(myAudioUrl).play()"><i class="fa-solid fa-play"></i> My voice</button>`:''}${!SR?`<button class="btn sm" onclick="dlMark(0.9)">I said it right</button>`:''}</div></div>`:`<div class="msg">${esc(cur.who||'')} is talking…</div>`}`;
-  $('pBottom').innerHTML=myTurn()?`<button onclick="speak(D.d.lines[D.i].text,1,voiceFor(D.d.lines[D.i].who))">Hear the line</button><button onclick="dlMic()">🎤 Speak</button>${D.ok||D.tries>=2?'<button onclick="dlNext()">Next line →</button>':''}<button onclick="dlSkip()">Skip</button>`:`<button onclick="speakToken++;speechSynthesis&&speechSynthesis.cancel();D.i++;dlStep()">Skip →</button>`;
+      <div class="row" style="justify-content:center"><button class="btn sm" onclick="dlHear()"><i class="fa-solid fa-volume-high"></i> Hear the line <kbd style="margin-left:4px">Ctrl '</kbd></button><button class="btn sm" onclick="toggleRecord()">${mediaRec&&mediaRec.state==='recording'?'<i class="fa-solid fa-stop"></i> Stop':'<i class="fa-solid fa-circle" style="color:var(--red)"></i> Record me'}</button>${myAudioUrl?`<button class="btn sm" onclick="new Audio(myAudioUrl).play()"><i class="fa-solid fa-play"></i> My voice</button>`:''}${!SR?`<button class="btn sm" onclick="dlMark(0.9)">I said it right</button>`:''}</div></div>`:`<div class="msg">${esc(cur.who||'')} is talking…</div>`}`;
+  $('pBottom').innerHTML=myTurn()?`<button onclick="dlHear()"><kbd>Ctrl</kbd><kbd>'</kbd> Hear the line</button><button onclick="dlMic()"><kbd>Enter</kbd> Speak</button>${D.ok||D.tries>=2?'<button onclick="dlNext()"><kbd>→</kbd> Next line</button>':''}<button onclick="dlSkip()"><kbd>Esc</kbd> Skip</button>`:`<button onclick="speakToken++;speechSynthesis&&speechSynthesis.cancel();D.i++;dlStep()">Skip →</button>`;
   const b=$('pBody'); b.scrollTop=b.scrollHeight;
 }
 // renderEx() is used by toggleRecord(); in dialogue mode it redraws the dialogue
 const _renderEx=renderEx; renderEx=function(){ if(D&&P&&P.kind==='dialog') renderDialog(); else _renderEx(); };
+function dlHear(){ act(); if(D&&D.d.lines[D.i]) speak(D.d.lines[D.i].text,1,voiceFor(D.d.lines[D.i].who)); }
+// keyboard in dialogues: Ctrl+' hear the line · Enter speak · → next line · Esc skip
+document.addEventListener('keydown',e=>{
+  if(!D||!$('practice').classList.contains('show')||$('modalBg').classList.contains('show')) return;
+  if(e.ctrlKey&&(e.code==='Quote'||e.key==="'")){ e.preventDefault(); dlHear(); return; }
+  if(!myTurn()) return;
+  if(e.key==='Enter'){ e.preventDefault(); dlMic(); }
+  else if(e.key==='ArrowRight'&&(D.ok||D.tries>=2)){ e.preventDefault(); dlNext(); }
+  else if(e.key==='Escape'){ e.preventDefault(); dlSkip(); }
+});
 function dlMic(){
   act(); if(!D||!myTurn()||D.ok) return;
   if(!SR){ D.msg='Voice recognition needs Chrome or Edge.'; renderDialog(); return; }
