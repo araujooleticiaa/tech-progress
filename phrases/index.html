@@ -213,6 +213,7 @@ kbd{font:600 10.5px 'JetBrains Mono',monospace;background:var(--card-2);border:1
     <div class="grp">Learn</div>
     <a class="nav" data-v="home" href="#home"><i class="fa-solid fa-house"></i>Home</a>
     <a class="nav" data-v="decks" href="#decks"><i class="fa-solid fa-layer-group"></i>My decks<span class="b" id="nDecks">0</span></a>
+    <a class="nav" data-v="speaking" href="#speaking"><i class="fa-solid fa-microphone-lines"></i>Speaking</a>
     <a class="nav" data-v="analysis" href="#analysis"><i class="fa-solid fa-chart-line"></i>Analysis</a>
     <div class="grp">Review &amp; remember</div>
     <a class="nav" data-v="review" href="#review"><i class="fa-solid fa-rotate"></i>Review<span class="b" id="nDue">0</span></a>
@@ -281,7 +282,7 @@ const norm=w=>String(w||'').toLowerCase().replace(/[’‘`´]/g,"'").replace(/[
 const tokens=s=>String(s||'').trim().split(/\s+/).filter(w=>norm(w).length>0);
 
 // ---------- state ----------
-let phrases=[], cards={}, extraDecks=[], sessions=[], vocab=[], notes=[];
+let phrases=[], cards={}, extraDecks=[], sessions=[], vocab=[], notes=[], dialogs=[], talks=[];
 const LS='pg_settings_v1';
 let S=Object.assign({audio:true,sounds:true,reps:2,speed:1,voice:'',mode:'audio',diff:'hard',count:10,build:false},(()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}})());
 function saveSettings(){ try{ localStorage.setItem(LS,JSON.stringify(S)); }catch(e){} }
@@ -297,17 +298,19 @@ async function loadAll(){
   try{
     const [a,b]=await Promise.all([
       sb.from('phrases').select('id,phrase_date,en,pt,created_at').order('phrase_date',{ascending:false}),
-      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['pg_card','pg_deck','pg_session','pg_vocab','pg_note'])
+      sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['pg_card','pg_deck','pg_session','pg_vocab','pg_note','pg_dialog','pg_talk'])
     ]);
     if(a.error) throw a.error; if(b.error) throw b.error;
     phrases=(a.data||[]).filter(r=>r.en&&r.en.trim()).map(r=>({id:String(r.id),en:r.en.trim(),pt:(r.pt||'').trim(),date:r.phrase_date||TODAY()}));
-    cards={}; extraDecks=[]; sessions=[]; vocab=[]; notes=[];
+    cards={}; extraDecks=[]; sessions=[]; vocab=[]; notes=[]; dialogs=[]; talks=[];
     (b.data||[]).forEach(r=>{ let j=null; try{ j=JSON.parse(r.label||'null'); }catch(e){ j=r.label; }
       if(r.kind==='pg_card' && j) cards[r.cid.slice(4)]=j;
       else if(r.kind==='pg_deck') extraDecks.push(typeof j==='string'?j:r.label);
       else if(r.kind==='pg_session' && j) sessions.push(Object.assign({cid:r.cid,date:r.entry_date,min:+r.num1||0},j));
       else if(r.kind==='pg_vocab' && j) vocab.push(Object.assign({cid:r.cid,date:r.entry_date},j));
       else if(r.kind==='pg_note' && j) notes.push(Object.assign({cid:r.cid,date:r.entry_date},j));
+      else if(r.kind==='pg_dialog' && j) dialogs.push(Object.assign({cid:r.cid,date:r.entry_date},j));
+      else if(r.kind==='pg_talk' && j) talks.push(Object.assign({cid:r.cid,date:r.entry_date},j));
     });
     sessions.sort((x,y)=>(x.cid<y.cid?-1:1));
     setSync('fa-cloud','Synced · '+new Date().toLocaleTimeString(),'var(--teal)');
@@ -332,7 +335,7 @@ function schedule(p,grade){
 }
 
 // ---------- routing ----------
-const VIEWS={exams:vExams,home:vHome,decks:vDecks,deck:vDeck,review:vReview,mistakes:vMistakes,vocab:vVocab,notes:vNotes,analysis:vAnalysis,records:vRecords};
+const VIEWS={speaking:vSpeaking,exams:vExams,home:vHome,decks:vDecks,deck:vDeck,review:vReview,mistakes:vMistakes,vocab:vVocab,notes:vNotes,analysis:vAnalysis,records:vRecords};
 function route(){
   const h=(location.hash||'#home').slice(1); const [v,arg]=h.split('/');
   const fn=VIEWS[v]||vHome;
@@ -567,8 +570,236 @@ function vRecords(){
     <div class="st"><div class="k">🎯 Best accuracy</div><div class="v">${r.acc}%</div></div>
     <div class="st"><div class="k">🗓️ Best week</div><div class="v">${bestWeekDays()}/7</div></div></div></div>
   <div class="card"><h2><i class="fa-solid fa-award"></i> Badges</h2><div class="ach">${a.map(x=>`<div class="${x[3]?'on':''}"><b>${x[0]} ${x[1]}</b><span>${x[2]}</span></div>`).join('')}</div></div>
-  <div class="card"><h2><i class="fa-solid fa-clock-rotate-left"></i> Recent sessions</h2>${sessions.length?`<div class="list">${sessions.slice(-12).reverse().map(s=>`<div class="it"><div><div class="en">${esc(s.deck||'')} · ${({audio:'Dictation',trans:'Translation',speak:'Speak'})[s.mode]||''} · ${({easy:'Easy',medium:'Medium',hard:'Hard'})[s.diff]||''}</div><div class="meta">${fmtDate(s.date)} · ${s.n} exercises · ${s.acc}% · best streak ${s.best} · ${fmtMin(s.min)}</div></div><b style="color:var(--violet)">${s.score} pts</b></div>`).join('')}</div>`:'<div class="empty">No sessions yet.</div>'}</div>`;
+  <div class="card"><h2><i class="fa-solid fa-clock-rotate-left"></i> Recent sessions</h2>${sessions.length?`<div class="list">${sessions.slice(-12).reverse().map(s=>`<div class="it"><div><div class="en">${esc(s.deck||'')} · ${({audio:'Dictation',trans:'Translation',speak:'Speak',dialog:'Dialogue',free:'Free talk'})[s.mode]||''} · ${({easy:'Easy',medium:'Medium',hard:'Hard'})[s.diff]||''}</div><div class="meta">${fmtDate(s.date)} · ${s.n} exercises · ${s.acc}% · best streak ${s.best} · ${fmtMin(s.min)}</div></div><b style="color:var(--violet)">${s.score} pts</b></div>`).join('')}</div>`:'<div class="empty">No sessions yet.</div>'}</div>`;
 }
+
+// =====================================================================
+// SPEAKING — 1) Dialogue: role-play / shadowing with your own dialogues
+//            2) Free talk: speak freely, get the transcript, ask Claude to correct it
+//   fitness_log kind 'pg_dialog' cid pgdl-<time> label {title, lines:[{who,text}]}
+//               kind 'pg_talk'   cid pgt-<time>  label {topic, text, sec}
+//   Both save a pg_session (minutes → Weekly Goals active English).
+// =====================================================================
+const ME='Leticia';
+const TALK_TOPICS=["Describe your day so far","Your daily stand-up for tomorrow","Explain the last bug you fixed","Tell your manager a task is late and why","Explain the project you work on to a new teammate","Disagree politely with a technical decision","Talk about your weekend","What you learned this week (tech or English)","Ask a teammate for help with a problem","Describe your training routine and goals"];
+async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} a.remove(); return ok; } }
+function parseDialog(raw){
+  const lines=[];
+  String(raw||'').split(/\r?\n/).forEach(l=>{
+    l=l.replace(/\*\*/g,'').replace(/^[\s>*\-–•\d.)]+/,'').replace(/^[^\w\s"'(]+\s*/u,'').trim();
+    const m=/^([A-Za-zÀ-ú][\wÀ-ú .'-]{0,24}?)\s*[:：]\s*(.+)$/.exec(l);
+    if(m){ const text=m[2].replace(/\s*[(\[](?:[^)\]]*)[)\]]\s*$/,'').replace(/^["“]|["”]$/g,'').trim(); if(text) lines.push({who:m[1].trim(),text}); }
+    else if(l && lines.length && !/^[-=#]/.test(l)) lines[lines.length-1].text+=' '+l;   // a line that continues the previous one
+  });
+  return lines;
+}
+const speakersOf=d=>[...new Set(d.lines.map(l=>l.who))];
+function dialogPrompt(topic){
+  return `Write a natural dialogue in the style of WhatsApp voice notes, for shadowing and role-play practice.
+
+About me: I'm ${ME}, a Brazilian backend developer (.NET, Azure) working remotely for a foreign company. My English is A2+/B1, so keep sentences short and natural (contractions, everyday expressions, a few fillers like "yeah", "actually", "I mean").
+Topic: ${topic||'a normal workday with my teammate'}
+
+Rules:
+- 12 to 16 short lines, alternating between ${ME} and one other person (give them a first name).
+- Use EXACTLY this format, one line each, nothing else (no translations, no notes, no titles):
+${ME}: ...
+Name: ...`;
+}
+function talkPrompt(topic,text){
+  return `I'm ${ME}, a Brazilian backend developer (.NET, Azure) working for a foreign company. My English is A2+/B1.
+Below is a transcript of what I SAID OUT LOUD (speech-to-text, so ignore punctuation, capital letters and obvious transcription glitches).
+Topic: ${topic||'free talk'}
+
+1. Rewrite what I said as a natural, simple version that a native speaker would say at work.
+2. List my 3–5 most important mistakes (grammar, word choice, missing words, Portuguese-style structures), each with a short explanation in Portuguese.
+3. Give me 5 corrected sentences from my speech to practise, in this EXACT format, one per line, nothing else on those lines:
+English sentence | tradução em português
+
+Transcript:
+"""${text}"""`;
+}
+
+function vSpeaking(){
+  const t=window.TK||{};
+  return `<div class="ph"><div><h1>Speaking</h1><p>Role-play your own dialogues and talk freely. What you say is transcribed; Claude corrects it; the corrected sentences go to your decks.</p></div></div>
+  <div class="grid2">
+  <div class="card"><h2><i class="fa-solid fa-comments" style="color:var(--violet)"></i> Dialogue · role-play &amp; shadowing</h2>
+    <p class="muted">1) Generate a dialogue prompt and paste it in Claude. 2) Paste Claude's dialogue here. 3) Play it: the app reads the other person, you say your lines.</p>
+    <div style="display:grid;gap:8px;margin-top:.8rem">
+      <div class="row"><input class="in" id="dlTopic" placeholder="Topic or your day (e.g. a sprint planning that went wrong)" style="flex:1"><button class="btn" onclick="copyDialogPrompt()"><i class="fa-regular fa-copy"></i> Copy prompt for Claude</button></div>
+      <span class="small" id="dlPromptMsg"></span>
+      <input class="in" id="dlTitle" placeholder="Title (optional)">
+      <textarea class="in" id="dlRaw" rows="6" placeholder="${ME}: Hey Tom, do you have a minute?&#10;Tom: Sure, what's up?&#10;${ME}: I'm stuck with the payment API…"></textarea>
+      <div class="row"><button class="btn pri" onclick="saveDialog()"><i class="fa-solid fa-plus"></i> Save dialogue</button><span class="small" id="dlMsg"></span></div>
+    </div>
+  </div>
+  <div class="card"><h2><i class="fa-solid fa-microphone" style="color:var(--violet)"></i> Free talk · Claude correction</h2>
+    <p class="muted">Pick a topic, press the mic and talk for 1–3 minutes. Then copy the correction prompt to Claude and paste back the 5 corrected sentences.</p>
+    <div class="chips" style="margin:.7rem 0">${TALK_TOPICS.map(x=>`<span class="cp" style="cursor:pointer;font-family:inherit;font-size:12px;${t.topic===x?'border-color:var(--accent-2);color:var(--text)':''}" onclick="setTalkTopic(${JSON.stringify(x).replace(/"/g,'&quot;')})">${esc(x)}</span>`).join('')}</div>
+    <input class="in" id="tkTopic" placeholder="…or your own topic" value="${esc(t.topic||'')}" oninput="TK.topic=this.value">
+    <div class="row" style="margin:.8rem 0;gap:12px"><button class="mic ${t.recording?'rec':''}" id="tkMic" onclick="toggleTalk()" style="width:64px;height:64px;font-size:22px"><i class="fa-solid ${t.recording?'fa-stop':'fa-microphone'}"></i></button>
+      <div><b id="tkTime" style="font:700 20px 'JetBrains Mono',monospace">${fmtSec(t.sec||0)}</b><div class="small" id="tkState">${t.recording?'Listening… talk naturally':SR?'Tap to start talking':'Voice recognition needs Chrome or Edge'}</div></div>
+      ${t.audioUrl?`<button class="btn sm" onclick="new Audio(TK.audioUrl).play()"><i class="fa-solid fa-play"></i> Hear yourself</button>`:''}</div>
+    <textarea class="in" id="tkText" rows="5" placeholder="Your words appear here as you speak…" oninput="TK.text=this.value">${esc(t.text||'')}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn pri" onclick="copyTalkPrompt()" ${t.text?'':'disabled'} id="tkCopy"><i class="fa-regular fa-copy"></i> Correct with Claude</button><button class="btn" onclick="resetTalk()">New talk</button><span class="small" id="tkMsg"></span></div>
+    <div id="tkBack" style="${t.copied?'':'display:none'};margin-top:.8rem"><div class="small" style="margin-bottom:6px">Paste the 5 corrected sentences from Claude (English | Português):</div>
+      <textarea class="in" id="tkFix" rows="4" placeholder="I'm still working on it. | Ainda estou trabalhando nisso."></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn go" onclick="saveCorrections()"><i class="fa-solid fa-floppy-disk"></i> Save to “My corrections”</button><span class="small" id="tkFixMsg"></span></div></div>
+  </div></div>
+  <div class="card"><h2><i class="fa-solid fa-list"></i> Your dialogues <span class="sub">${dialogs.length}</span></h2>
+    ${dialogs.length?`<div class="list">${dialogs.slice().reverse().map(d=>{ const sp=speakersOf(d); return `<div class="it"><div><div class="en">${esc(d.title||'Dialogue')}</div><div class="pt">${esc(d.lines.slice(0,2).map(l=>l.who+': '+l.text).join('  ·  '))}</div><div class="meta"><span class="cp">${d.lines.length} lines</span><span class="cp">${esc(sp.join(' · '))}</span>${d.best!=null?`<span class="cp ok">best ${d.best}%</span>`:''}</div></div>
+      <div class="row"><button class="btn pri sm" onclick="prepDialog('${d.cid}')"><i class="fa-solid fa-play"></i> Practise</button><button class="btn sm danger" onclick="delDialog('${d.cid}')">${delArm===d.cid?'Tap to delete':'<i class="fa-solid fa-trash"></i>'}</button></div></div>`; }).join('')}</div>`:`<div class="empty"><i class="fa-solid fa-comments"></i>No dialogue yet. Generate one with the prompt above.</div>`}</div>
+  <div class="card"><h2><i class="fa-solid fa-clock-rotate-left"></i> Past free talks <span class="sub">${talks.length}</span></h2>
+    ${talks.length?`<div class="list">${talks.slice(-10).reverse().map(x=>`<div class="it"><div><div class="en">${esc(x.topic||'Free talk')}</div><div class="pt">${esc((x.text||'').slice(0,180))}${(x.text||'').length>180?'…':''}</div><div class="meta">${fmtDate(x.date)} · ${fmtSec(x.sec||0)} talking</div></div><button class="btn sm" onclick="recopyTalk('${x.cid}')"><i class="fa-regular fa-copy"></i> Prompt</button></div>`).join('')}</div>`:'<div class="empty">Your free talks will show up here.</div>'}</div>`;
+}
+const fmtSec=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+// ---------- dialogues ----------
+async function copyDialogPrompt(){ const ok=await copyText(dialogPrompt(($('dlTopic').value||'').trim())); $('dlPromptMsg').textContent=ok?'Copied ✓ — paste it in Claude, then paste the dialogue below.':'Could not copy — select the text manually.'; }
+async function saveDialog(){
+  const lines=parseDialog($('dlRaw').value); const msg=$('dlMsg');
+  if(lines.length<2||speakersOf({lines}).length<2){ msg.textContent='I need at least 2 lines in the format  Name: sentence'; msg.style.color='var(--amber)'; return; }
+  const cid='pgdl-'+Date.now(), title=($('dlTitle').value||'').trim()||(($('dlTopic')&&$('dlTopic').value.trim())||lines[0].text.slice(0,40));
+  const row={title,lines}; dialogs.push(Object.assign({cid,date:TODAY()},row));
+  if(sb) saved(await sb.from('fitness_log').upsert({cid,kind:'pg_dialog',entry_date:TODAY(),num1:lines.length,num2:null,label:JSON.stringify(row)},{onConflict:'cid'}));
+  route(); const m=$('dlMsg'); if(m){ m.textContent=`Saved ✓ (${lines.length} lines)`; m.style.color='var(--green)'; }
+}
+async function delDialog(cid){
+  if(delArm!==cid){ delArm=cid; route(); setTimeout(()=>{ if(delArm===cid){ delArm=null; route(); } },4000); return; }
+  delArm=null; dialogs=dialogs.filter(d=>d.cid!==cid); if(sb) saved(await sb.from('fitness_log').delete().eq('cid',cid)); route();
+}
+function prepDialog(cid){
+  const d=dialogs.find(x=>x.cid===cid); if(!d) return; const sp=speakersOf(d);
+  window._dlRole=window._dlRole&&sp.includes(window._dlRole)?window._dlRole:(sp.find(x=>/leticia|let[ií]/i.test(x))||sp[0]);
+  $('modal').innerHTML=`<div class="mh"><h2>${esc(d.title||'Dialogue')}</h2><button class="btn sm" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button></div><div class="mb">
+    <div class="step"><em>1</em> Your part</div>
+    <div class="opts">${sp.map(x=>`<div class="opt ${window._dlRole===x?'on':''}" onclick="window._dlRole='${esc(x).replace(/'/g,"\\'")}';prepDialog('${cid}')"><b>I'm ${esc(x)}</b><span>The app reads the others, you say ${esc(x)}'s lines.</span></div>`).join('')}<div class="opt ${window._dlRole==='*'?'on':''}" onclick="window._dlRole='*';prepDialog('${cid}')"><b>Shadow everything</b><span>Hear every line, then repeat it.</span></div></div>
+    <div class="step"><em>2</em> How much text you see on your turn</div>
+    <div class="opts">${[['easy','Easy','The full line.'],['medium','Medium','Only first letters.'],['hard','Hard','Nothing — answer from memory / by ear.']].map(m=>`<div class="opt ${S.diff===m[0]?'on':''}" onclick="S.diff='${m[0]}';saveSettings();prepDialog('${cid}')"><b>${m[1]}</b><span>${m[2]}</span></div>`).join('')}</div>
+    <div class="small">${SR?'Your lines are checked with the microphone (85%+ of the words = right).':'Voice recognition needs Chrome or Edge — you can still listen, record yourself and mark lines as said.'}</div>
+  </div><div class="mf"><button class="btn" onclick="openSettings(false)"><i class="fa-solid fa-sliders"></i> Voice &amp; speed</button><button class="btn pri" onclick="startDialog('${cid}')">Start <i class="fa-solid fa-arrow-right"></i></button></div>`;
+  $('modalBg').classList.add('show');
+}
+let D=null;
+function voiceFor(who){ const vs=enVoices(); if(!vs.length) return null; const sp=speakersOf(D.d), k=sp.indexOf(who); const base=pickVoice(); if(k<=0) return base; const other=vs.find(v=>v.name!==(base&&base.name)&&accentOf(v)===accentOf(base))||vs.find(v=>v.name!==(base&&base.name)); return other||base; }
+function startDialog(cid){
+  const d=dialogs.find(x=>x.cid===cid); if(!d) return; closeModal();
+  D={d,me:window._dlRole||'*',i:0,res:[],tries:0,said:null,listening:false};
+  P={cid:'pgs-'+Date.now(),startTs:Date.now(),date:TODAY(),kind:'dialog',deck:d.title||'Dialogue',mode:'dialog',diff:S.diff,items:[],i:0,step:0,score:0,streak:0,best:0,n:0,clean:0,hints:0,reveals:0,rv:0,sp90:0,missed:[],active:0,lastAct:Date.now(),done:false,total:d.lines.length,pos:0};
+  E=null; $('practice').classList.add('show'); document.body.style.overflow='hidden'; document.documentElement.style.overflow='hidden';
+  $('pTitle').textContent='🎭 '+(d.title||'Dialogue');
+  clearInterval(clock); clock=setInterval(tickClock,1000); tickClock();
+  dlStep();
+}
+const myTurn=()=>D.me==='*'||D.d.lines[D.i].who===D.me;
+function dlHud(){ $('pScore').textContent=P.score; $('pStreak').textContent=P.streak; $('pCount').textContent=Math.min(D.i+1,D.d.lines.length)+' / '+D.d.lines.length; $('pBar').style.width=(D.i/D.d.lines.length*100)+'%'; }
+function dlStep(){
+  if(!D) return;
+  if(D.i>=D.d.lines.length){ dlFinish(); return; }
+  D.tries=0; D.said=null; D.ok=false; dlHud(); renderDialog();
+  const L=D.d.lines[D.i];
+  if(!myTurn()){ const at=D.i, go=()=>{ if(D&&D.i===at&&!myTurn()){ D.i++; setTimeout(dlStep,350); } };
+    speak(L.text,1,voiceFor(L.who),go); setTimeout(go,2500+600*tokens(L.text).length/Math.max(.5,S.speed)); }   // safety net if the voice never reports the end
+  else if(D.me==='*') speak(L.text,1,voiceFor(L.who));
+}
+function renderDialog(){
+  const lines=D.d.lines, cur=lines[D.i]||{};
+  const bubbles=lines.slice(0,D.i+1).map((l,k)=>{ const mine=D.me==='*'?false:l.who===D.me, isCur=k===D.i;
+    let txt=esc(l.text);
+    if(isCur&&myTurn()&&!D.said&&!D.ok){ txt=S.diff==='easy'?esc(l.text):S.diff==='medium'?tokens(l.text).map(w=>esc(maskWord(w))).join(' '):'<i style="color:var(--text-3)">Your turn — say it from memory</i>'; }
+    if(isCur&&D.said){ txt=tokens(l.text).map((w,j)=>`<span class="${D.said.hit[j]?'hit':'miss'}">${esc(w)}</span>`).join(' '); }
+    const r=D.res[k];
+    return `<div style="display:flex;${mine?'justify-content:flex-end':''};margin:.35rem 0"><div style="max-width:78%;background:${mine?'rgba(124,91,255,.18)':'var(--card)'};border:1px solid ${isCur?'var(--accent-2)':'var(--border)'};border-radius:14px;padding:.55rem .8rem"><div class="small" style="margin-bottom:2px">${esc(l.who)}${r!=null?` · <b style="color:${r>=85?'var(--green)':'var(--amber)'}">${r}%</b>`:''}</div><div class="said" style="font-size:17px;justify-content:flex-start;gap:5px">${txt}</div></div></div>`; }).join('');
+  $('pBody').innerHTML=`<div style="width:100%;max-width:760px">${bubbles}</div>
+    ${myTurn()?`<div class="spk"><button class="mic ${D.listening?'rec':''}" onclick="dlMic()"><i class="fa-solid fa-microphone"></i></button>
+      <div class="msg ${D.msgCls||''}">${D.msg||(D.ok?'Nice!':'Your line — tap the mic and say it')}</div>${D.said?`<div class="heard">I heard: “${esc(D.said.heard)}” · <b>${Math.round(D.said.score*100)}%</b></div>`:''}
+      <div class="row" style="justify-content:center"><button class="btn sm" onclick="speak(D.d.lines[D.i].text,1,voiceFor(D.d.lines[D.i].who))"><i class="fa-solid fa-volume-high"></i> Hear the line</button><button class="btn sm" onclick="toggleRecord()">${mediaRec&&mediaRec.state==='recording'?'<i class="fa-solid fa-stop"></i> Stop':'<i class="fa-solid fa-circle" style="color:var(--red)"></i> Record me'}</button>${myAudioUrl?`<button class="btn sm" onclick="new Audio(myAudioUrl).play()"><i class="fa-solid fa-play"></i> My voice</button>`:''}${!SR?`<button class="btn sm" onclick="dlMark(0.9)">I said it right</button>`:''}</div></div>`:`<div class="msg">${esc(cur.who||'')} is talking…</div>`}`;
+  $('pBottom').innerHTML=myTurn()?`<button onclick="speak(D.d.lines[D.i].text,1,voiceFor(D.d.lines[D.i].who))">Hear the line</button><button onclick="dlMic()">🎤 Speak</button>${D.ok||D.tries>=2?'<button onclick="dlNext()">Next line →</button>':''}<button onclick="dlSkip()">Skip</button>`:`<button onclick="speakToken++;speechSynthesis&&speechSynthesis.cancel();D.i++;dlStep()">Skip →</button>`;
+  const b=$('pBody'); b.scrollTop=b.scrollHeight;
+}
+// renderEx() is used by toggleRecord(); in dialogue mode it redraws the dialogue
+const _renderEx=renderEx; renderEx=function(){ if(D&&P&&P.kind==='dialog') renderDialog(); else _renderEx(); };
+function dlMic(){
+  act(); if(!D||!myTurn()||D.ok) return;
+  if(!SR){ D.msg='Voice recognition needs Chrome or Edge.'; renderDialog(); return; }
+  if(D.listening&&recog){ recog.stop(); return; }
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  recog=new SR(); recog.lang='en-US'; recog.interimResults=false; recog.maxAlternatives=3;
+  const target=tokens(D.d.lines[D.i].text);
+  recog.onresult=e=>{ const alts=[...e.results[0]].map(r=>r.transcript); let best=alts[0],bs=-1; alts.forEach(t=>{ const s=matchWords(target,tokens(t)).filter(Boolean).length; if(s>bs){bs=s;best=t;} }); D.listening=false; dlGrade(best); };
+  recog.onerror=e=>{ D.listening=false; D.msg=e.error==='not-allowed'?'Allow the microphone to practise speaking.':'I didn\'t catch that — try again.'; D.msgCls='bad'; renderDialog(); };
+  recog.onend=()=>{ if(D&&D.listening){ D.listening=false; renderDialog(); } };
+  D.listening=true; D.msg='Listening…'; D.msgCls=''; renderDialog(); try{ recog.start(); }catch(e){ D.listening=false; }
+}
+function dlGrade(heard){
+  act(); const target=tokens(D.d.lines[D.i].text), hit=matchWords(target,tokens(heard)), score=hit.filter(Boolean).length/target.length;
+  D.said={heard,hit,score}; D.tries++;
+  if(score>=0.85) dlMark(score);
+  else { D.msg=D.tries>=2?'Red words were missing. Try again or go to the next line.':'Almost — red words were missing. Try again.'; D.msgCls='bad'; sndBad(); renderDialog(); }
+}
+function dlMark(score){
+  const pct=Math.round(score*100), clean=D.tries<=1&&score>=0.9;
+  D.res[D.i]=Math.max(D.res[D.i]||0,pct); D.ok=true; P.n++; if(clean){ P.clean++; P.streak++; P.best=Math.max(P.best,P.streak); } else P.streak=0;
+  if(score>=0.9) P.sp90++;
+  P.score+=(score>=0.95?100:70)+(clean?10*Math.min(P.streak-1,5):0);
+  D.msg='Nice!'; D.msgCls='ok'; sndOk(); dlHud(); renderDialog();
+  clearTimeout(P.saveT); P.saveT=setTimeout(persistSession,300);
+  setTimeout(()=>{ if(D&&D.ok) dlNext(); },1100);
+}
+function dlNext(){ if(!D) return; if(!D.ok&&D.said) { D.res[D.i]=Math.round(D.said.score*100); P.n++; P.streak=0; } D.i++; dlStep(); }
+function dlSkip(){ if(!D) return; speakToken++; if(window.speechSynthesis) speechSynthesis.cancel(); D.res[D.i]=D.res[D.i]||0; D.i++; dlStep(); }
+async function dlFinish(){
+  const my=D.res.map((r,k)=>({r,k})).filter(x=>x.r!=null), avg=my.length?Math.round(my.reduce((a,x)=>a+x.r,0)/my.length):0;
+  const d=D.d; if(avg>(d.best||0)){ d.best=avg; if(sb) await sb.from('fitness_log').upsert({cid:d.cid,kind:'pg_dialog',entry_date:d.date||TODAY(),num1:d.lines.length,num2:avg,label:JSON.stringify({title:d.title,lines:d.lines,best:avg})},{onConflict:'cid'}); }
+  D=null; await finish();
+}
+
+// ---------- free talk ----------
+window.TK={topic:'',text:'',sec:0,recording:false};
+let tkRec=null, tkMR=null, tkIv=null;
+function setTalkTopic(t){ TK.topic=t; route(); }
+function toggleTalk(){
+  if(TK.recording){ stopTalk(); return; }
+  if(!SR){ const s=$('tkState'); if(s) s.textContent='Voice recognition needs Chrome or Edge. You can still type or paste what you said.'; return; }
+  TK.recording=true; TK.base=(($('tkText')||{}).value||TK.text||'').trim(); TK.interim='';
+  if(!TK.cid){ TK.cid='pgt-'+Date.now(); TK.startTs=Date.now(); }
+  tkRec=new SR(); tkRec.lang='en-US'; tkRec.continuous=true; tkRec.interimResults=true;
+  tkRec.onresult=e=>{ let fin='', inter=''; for(let i=e.resultIndex||0;i<e.results.length;i++){ const r=e.results[i]; const t=r[0].transcript; if(r.isFinal===false) inter+=t; else fin+=t; }
+    if(fin) TK.base=(TK.base+' '+fin).replace(/\s+/g,' ').trim(); TK.text=(TK.base+(inter?' '+inter:'')).trim(); const ta=$('tkText'); if(ta) ta.value=TK.text; const cp=$('tkCopy'); if(cp) cp.disabled=!TK.text; };
+  tkRec.onend=()=>{ if(TK.recording){ try{ tkRec.start(); }catch(e){} } };   // Chrome stops after silences — keep going
+  tkRec.onerror=e=>{ if(e.error==='not-allowed'){ TK.recording=false; const s=$('tkState'); if(s) s.textContent='Allow the microphone to use free talk.'; } };
+  try{ tkRec.start(); }catch(e){}
+  navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{ const ch=[]; tkMR=new MediaRecorder(st); tkMR.ondataavailable=e=>ch.push(e.data); tkMR.onstop=()=>{ st.getTracks().forEach(t=>t.stop()); if(TK.audioUrl) URL.revokeObjectURL(TK.audioUrl); TK.audioUrl=URL.createObjectURL(new Blob(ch,{type:'audio/webm'})); route(); }; tkMR.start(); }).catch(()=>{});
+  clearInterval(tkIv); tkIv=setInterval(()=>{ TK.sec++; const el=$('tkTime'); if(el) el.textContent=fmtSec(TK.sec); },1000);
+  route();
+}
+function stopTalk(){ TK.recording=false; clearInterval(tkIv); try{ tkRec&&tkRec.stop(); }catch(e){} try{ tkMR&&tkMR.state==='recording'&&tkMR.stop(); }catch(e){} TK.text=(TK.base||TK.text||'').trim(); saveTalk(); route(); }
+async function saveTalk(){
+  TK.text=((($('tkText')||{}).value)||TK.text||'').trim(); if(!TK.text) return;
+  if(!TK.cid){ TK.cid='pgt-'+Date.now(); TK.startTs=Date.now(); }
+  const row={topic:TK.topic||'',text:TK.text,sec:TK.sec}; const k=talks.findIndex(x=>x.cid===TK.cid);
+  const full=Object.assign({cid:TK.cid,date:TODAY()},row); if(k>=0) talks[k]=full; else talks.push(full);
+  const minutes=Math.max(1,Math.round(TK.sec/60)), scid='pgs-'+TK.cid.slice(4);
+  const sum={deck:'Free talk',mode:'free',diff:'',kind:'talk',n:1,clean:0,score:0,best:0,acc:0,hints:0,reveals:0,rv:0,sp90:0,s:hhmm(TK.startTs),e:hhmm(Date.now()),ids:[]};
+  const si=sessions.findIndex(x=>x.cid===scid), srow=Object.assign({cid:scid,date:TODAY(),min:minutes},sum); if(si>=0) sessions[si]=srow; else sessions.push(srow);
+  if(sb){ await sb.from('fitness_log').upsert({cid:TK.cid,kind:'pg_talk',entry_date:TODAY(),num1:TK.sec,num2:null,label:JSON.stringify(row)},{onConflict:'cid'});
+    saved(await sb.from('fitness_log').upsert({cid:scid,kind:'pg_session',entry_date:TODAY(),num1:minutes,num2:0,label:JSON.stringify(sum)},{onConflict:'cid'})); }
+}
+async function copyTalkPrompt(){
+  if(TK.recording) stopTalk();
+  TK.text=((($('tkText')||{}).value)||TK.text||'').trim(); if(!TK.text) return;
+  await saveTalk(); const ok=await copyText(talkPrompt(TK.topic,TK.text)); TK.copied=true; route();
+  const m=$('tkMsg'); if(m) m.textContent=ok?'Copied ✓ — paste it in Claude. Minutes added to Weekly Goals.':'Could not copy.';
+}
+async function recopyTalk(cid){ const x=talks.find(t=>t.cid===cid); if(!x) return; await copyText(talkPrompt(x.topic,x.text)); setSync('fa-copy','Prompt copied — paste it in Claude','var(--teal)'); }
+async function saveCorrections(){
+  const rows=parseBulk($('tkFix').value).filter(r=>r.en.length>3); const m=$('tkFixMsg');
+  if(!rows.length){ m.textContent='Paste lines like:  English | Português'; return; }
+  const deck='My corrections'; if(!deckNames().includes(deck)){ extraDecks.push(deck); if(sb) await sb.from('fitness_log').upsert({cid:'pgd-'+slug(deck),kind:'pg_deck',entry_date:TODAY(),num1:0,num2:null,label:JSON.stringify(deck)},{onConflict:'cid'}); }
+  const n=await insertPhrases(rows,deck); $('tkFix').value=''; m.textContent=`${n} sentence(s) saved to “${deck}” ✓ — practise them in My decks.`;
+}
+function resetTalk(){ if(TK.recording) stopTalk(); window.TK={topic:TK.topic,text:'',sec:0,recording:false}; route(); }
 
 // =====================================================================
 // WEEKLY EXAM — every Sunday: 20 phrases from all decks, one try each, no hints
@@ -680,13 +911,14 @@ const accentOf=v=>{ const m=/^en[-_]([a-z]{2})/i.exec(v.lang||''); const c=m?m[1
 const natural=v=>/Natural|Online|Neural|Google/i.test(v.name)?0:1;
 function enVoices(){ const vs=(window.speechSynthesis?speechSynthesis.getVoices():[]).filter(v=>/^en/i.test(v.lang)); return vs.sort((a,b)=>ACCENTS.findIndex(x=>x[0]===accentOf(a))-ACCENTS.findIndex(x=>x[0]===accentOf(b))||natural(a)-natural(b)||a.name.localeCompare(b.name)); }
 function pickVoice(){ const vs=enVoices(); return vs.find(v=>v.name===S.voice)||vs[0]; }   // auto = first in the list (New Zealand when available)
-function speak(text,times){
-  if(!window.speechSynthesis||!text) return;
+function speak(text,times,voice,onDone){
+  if(!window.speechSynthesis||!text){ if(onDone) setTimeout(onDone,300); return; }
   speechSynthesis.cancel(); const tok=++speakToken; let n=times||S.reps;
   const wave=document.querySelector('.wave'); if(wave) wave.classList.add('play');
-  const one=()=>{ if(tok!==speakToken) return; const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=S.speed; const v=pickVoice(); if(v) u.voice=v;
-    u.onend=()=>{ n--; if(n>0&&tok===speakToken) setTimeout(one,650); else { const w=document.querySelector('.wave'); if(w) w.classList.remove('play'); } };
-    u.onerror=()=>{ const w=document.querySelector('.wave'); if(w) w.classList.remove('play'); };
+  const done=()=>{ const w=document.querySelector('.wave'); if(w) w.classList.remove('play'); if(onDone&&tok===speakToken) onDone(); };
+  const one=()=>{ if(tok!==speakToken) return; const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=S.speed; const v=voice||pickVoice(); if(v) u.voice=v;
+    u.onend=()=>{ n--; if(n>0&&tok===speakToken) setTimeout(one,650); else done(); };
+    u.onerror=()=>done();
     speechSynthesis.speak(u); };
   one();
 }
@@ -877,7 +1109,7 @@ async function toggleRecord(){
   if(mediaRec&&mediaRec.state==='recording'){ mediaRec.stop(); return; }
   try{ const st=await navigator.mediaDevices.getUserMedia({audio:true}); const ch=[]; mediaRec=new MediaRecorder(st);
     mediaRec.ondataavailable=e=>ch.push(e.data); mediaRec.onstop=()=>{ st.getTracks().forEach(t=>t.stop()); if(myAudioUrl) URL.revokeObjectURL(myAudioUrl); myAudioUrl=URL.createObjectURL(new Blob(ch,{type:'audio/webm'})); renderEx(); };
-    mediaRec.start(); renderEx(); }catch(e){ E.msg='Microphone not available.'; E.msgCls='bad'; renderEx(); }
+    mediaRec.start(); renderEx(); }catch(e){ if(E){ E.msg='Microphone not available.'; E.msgCls='bad'; } renderEx(); }
 }
 function selfGrade(){ E.hint=true; solve(50); }
 function skipSpeak(){ E.revealed=true; E.mistakes++; solve(0); }
@@ -928,7 +1160,7 @@ async function finish(){
 async function exitPractice(force){
   speakToken++; if(window.speechSynthesis) speechSynthesis.cancel();
   if(P&&!P.done&&P.n>0&&!force){ await finish(); return; }   // leaving mid-way still saves what you did
-  clearInterval(clock); P=null; E=null;
+  clearInterval(clock); P=null; E=null; D=null;
   $('practice').classList.remove('show'); document.body.style.overflow=''; document.documentElement.style.overflow=''; route();
 }
 
