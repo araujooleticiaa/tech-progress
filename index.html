@@ -51,6 +51,7 @@ body{
 .sec{display:flex;align-items:center;gap:10px;margin:0 0 .7rem;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
 .sec::after{content:'';flex:1;height:1px;background:var(--border)}
 .sec.eng span{color:#a68bff}
+.card.cg{--c:#28d9b0;--cb:#28d9b0;--cbg:rgba(40,217,176,.15)}
 .card.gym{--c:#a68bff;--cb:#a68bff;--cbg:rgba(166,139,255,.16)}
 .grid{margin-bottom:1.6rem}.sec.tec span{color:var(--accent)}
 /* lock */
@@ -112,11 +113,17 @@ body{
   </div>
 
   <div class="sec tec"><span>💻 Tech</span></div>
-  <div class="grid one">
+  <div class="grid">
     <a class="card tech" href="tech/index.html">
       <div class="ic">💻</div>
       <h2>Backend Global · Tech</h2>
       <p>Data structures &amp; LeetCode from zero, then system design and interviews. 4 sessions a week, 52 weeks.</p>
+      <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
+    </a>
+    <a class="card cg" href="code/index.html">
+      <div class="ic">🧩</div>
+      <h2>Code Gym</h2>
+      <p>LeetCode practice, game-style: spot the pattern, build the solution, fill the gaps, then solve it for real. Spaced review per problem.</p>
       <span class="go">Open <i class="fa-solid fa-arrow-right"></i></span>
     </a>
   </div>
