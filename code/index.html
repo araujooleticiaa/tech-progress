@@ -230,6 +230,32 @@ input.blank::placeholder{color:#5a6a92}
 .pb b{font:700 12px 'JetBrains Mono',monospace;color:var(--text);text-align:right}
 .pt-bottom .btn{font-size:13px}
 @media(max-width:860px){.order{grid-template-columns:1fr}.qopts{grid-template-columns:1fr}pre.code{font-size:12px}}
+
+/* ---- Write the code (in-browser LeetCode) ---- */
+.ex.wide{max-width:1500px}
+.lc{width:100%;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:1rem;align-items:start;text-align:left}
+.lc-left{display:flex;flex-direction:column;gap:.8rem;min-width:0}
+.lc-right{display:flex;flex-direction:column;gap:.6rem;min-width:0}
+.exs{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.7rem;font-size:13px}
+.exm b{display:block;margin-bottom:.2rem}.exm span{color:var(--text-3)}
+.exm code,.case code{font:500 12.5px 'JetBrains Mono',monospace;color:#d6deef;white-space:pre-wrap;word-break:break-word}
+.edbar{display:flex;align-items:center;gap:.8rem;font-size:12.5px;color:var(--text-2)}
+.edbar .rn{flex:1;font-size:12px;color:var(--text-3)}.rn.ready{color:var(--teal)}.rn.missing,.rn.error{color:var(--amber)}
+.edhost{height:min(52vh,460px);min-height:260px;border:1px solid var(--border-glow);border-radius:14px;overflow:hidden;background:#0d1322}
+.edhost textarea{width:100%;height:100%;background:#0d1322;color:#d6deef;border:0;outline:0;resize:none;padding:.8rem 1rem;font:500 13.5px/1.6 'JetBrains Mono',monospace;tab-size:4}
+.resbox{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:.8rem 1rem;max-height:42vh;overflow:auto}
+.rs-h{font-weight:700;font-size:15px;margin-bottom:.5rem;display:flex;gap:.8rem;align-items:baseline;flex-wrap:wrap}.rs-h span{font-weight:500;font-size:12px;color:var(--text-3)}
+.rs.ok .rs-h{color:var(--green)}.rs.bad .rs-h{color:var(--red)}
+.rs pre,.case pre{font:500 12px/1.5 'JetBrains Mono',monospace;white-space:pre-wrap;color:#ffb3bd;margin:.2rem 0}
+.case{border-top:1px solid var(--border);padding:.5rem 0;display:flex;flex-direction:column;gap:.2rem;font-size:12.5px}
+.case>div{display:grid;grid-template-columns:70px 1fr;gap:.5rem}.case>div span{color:var(--text-3)}
+.case-h{display:block!important;font-weight:600}.case code.err{color:#ff9aa6}.case pre{color:#cfe3ff}
+.hint{background:rgba(255,180,61,.07);border:1px solid rgba(255,180,61,.3);border-radius:12px;padding:.7rem .9rem;font-size:13px}
+.hint.sol{background:rgba(91,140,255,.07);border-color:rgba(91,140,255,.35)}.hint pre.code{margin-top:.5rem}
+pre.code.sm{font-size:12px;padding:.6rem .8rem}
+.btn.sm{padding:.3rem .6rem;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:900px){.lc{grid-template-columns:1fr}.edhost{height:50vh}}
 </style>
 <script src="../auth.js"></script>
 </head>
@@ -260,6 +286,8 @@ input.blank::placeholder{color:#5a6a92}
   <div class="pt-bottom" id="pBottom"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="tests.js"></script>
+<script src="editor.js"></script>
 <script>
 // Phase 1 problems (weeks 1–12 of the tech plan). Summaries and solutions are original; the title links to the problem.
 // ⟦ … ⟧ marks a blank for "Complete the code".
@@ -464,7 +492,7 @@ function todayPlan(){
 // =====================================================================
 // VIEWS
 // =====================================================================
-const TYPE_NAME={quiz:'Pattern & Big-O',order:'Build the solution',cloze:'Complete the code',solve:'Solve on LeetCode'};
+const TYPE_NAME={quiz:'Pattern & Big-O',order:'Build the solution',cloze:'Complete the code',solve:'Write the code'};
 function vHome(){
   const tp=todayPos(), plan=todayPlan(), due=PROBS.filter(isDue).length;
   const seen=PROBS.filter(p=>!isNew(p)).length, alone=PROBS.filter(p=>cardOf(p).solved==='alone').length;
@@ -478,7 +506,7 @@ function vHome(){
   <div class="stats4">
     <div class="st"><div class="k">Today</div><div class="v">${fmtMin(tmin)}</div><div class="s">practice</div></div>
     <div class="st"><div class="k">Problems seen</div><div class="v">${seen}/${PROBS.length}</div><div class="s">phase 1</div></div>
-    <div class="st"><div class="k">Solved alone</div><div class="v" style="color:var(--green)">${alone}</div><div class="s">on LeetCode, no help</div></div>
+    <div class="st"><div class="k">Solved alone</div><div class="v" style="color:var(--green)">${alone}</div><div class="s">all tests pass, no help</div></div>
     <div class="st"><div class="k">Total time</div><div class="v">${fmtMin(total)}</div><div class="s"><a href="#records" style="color:var(--accent)">records →</a></div></div>
   </div>
   <div class="card" style="margin-top:1rem"><h2><i class="fa-solid fa-chart-simple"></i> Pattern mastery <span class="sub">grows as the review interval grows</span></h2>${patternBars()}</div>`;
@@ -503,7 +531,7 @@ function vPattern(pat){
 function vProblem(slug){
   const p=PROBS.find(x=>x.slug===slug); if(!p) return vPatterns();
   return `<div class="ph"><div><a href="#patterns" class="small" style="text-decoration:none">← Patterns</a><h1>${esc(p.t)}</h1><p>Week ${p.w} · ${esc(p.pat)} · time ${p.time} · space ${p.space}</p></div>
-    <div class="row"><a class="btn" href="${LC(p)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open on LeetCode</a><button class="btn pri" onclick="startSession('one','${p.slug}')"><i class="fa-solid fa-play"></i> Practise</button></div></div>
+    <div class="row"><a class="btn" href="${LC(p)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open on LeetCode</a><button class="btn pri" onclick="startSession('code','${p.slug}')"><i class="fa-solid fa-code"></i> Code it</button><button class="btn" onclick="startSession('one','${p.slug}')"><i class="fa-solid fa-play"></i> Practise all 4</button></div></div>
   <div class="card"><h2>The problem in short</h2><p class="muted" style="font-size:14px">${esc(p.sum)}</p><p class="small" style="margin-top:6px">Example: <code>${esc(p.ex)}</code></p></div>
   <div class="card"><h2>Solution (C#) <span class="sub">highlighted parts = the key lines</span></h2><details><summary class="small" style="cursor:pointer">Show the solution</summary>${codeHtml(p,{mark:true})}</details></div>`;
 }
@@ -532,12 +560,14 @@ function startSession(kind,arg){
   else if(kind==='mistakes'){ items=PROBS.filter(hasErr).flatMap(p=>[{p,type:'order'},{p,type:'cloze'}]); title='Mistakes'; }
   else if(kind==='pattern'){ items=PROBS.filter(p=>p.pat===arg).flatMap(p=>[{p,type:'quiz'},{p,type:'order'},{p,type:'cloze'}]); title=arg; }
   else if(kind==='mixed'){ const pool=shuffle(PROBS.filter(p=>p.w<=todayPos().wn)).slice(0,5); items=pool.flatMap(p=>[{p,type:'quiz'},{p,type:'cloze'}]); title='Mixed practice'; }
+  else if(kind==='code'){ const p=PROBS.find(x=>x.slug===arg); items=[{p,type:'solve'}]; title=p?p.t:''; }
   else { const p=PROBS.find(x=>x.slug===arg); items=[{p,type:'quiz'},{p,type:'order'},{p,type:'cloze'},{p,type:'solve'}]; title=p.t; }
   items=items.filter(x=>x.p); if(!items.length) return;
   P={cid:'cgs-'+Date.now(),startTs:Date.now(),date:TODAY(),title,items,i:0,score:0,streak:0,best:0,n:0,clean:0,hints:0,reveals:0,active:0,lastAct:Date.now(),done:false,agg:{},missed:[]};
   items.forEach(x=>{ P.agg[x.p.slug]=P.agg[x.p.slug]||{left:0,mist:0,hint:false,rev:false}; P.agg[x.p.slug].left++; });
   $('practice').classList.add('show'); document.body.style.overflow='hidden'; document.documentElement.style.overflow='hidden';
   $('pTitle').textContent=title; clearInterval(clock); clock=setInterval(tick,1000); tick(); loadEx();
+  if(items.some(x=>x.type==='solve')) setTimeout(()=>{ loadRunner(); loadMonaco(); },0);
 }
 function tick(){ if(!P||P.done) return; if(!document.hidden&&Date.now()-P.lastAct<120000) P.active++; $('pTime').textContent=String(Math.floor(P.active/60)).padStart(2,'0')+':'+String(P.active%60).padStart(2,'0'); }
 const act=()=>{ if(P) P.lastAct=Date.now(); };
@@ -555,7 +585,7 @@ function loadEx(){
 function header(){ const p=E.p; return `<div class="ex-head"><span class="cp">${TYPE_NAME[E.type]}</span><h3>${esc(p.t)}</h3><div class="muted">${esc(p.sum)}</div><div class="small" style="margin-top:4px">Example: <code>${esc(p.ex)}</code></div></div>`; }
 function render(){
   const b=$('pBody'), bot=$('pBottom');
-  if(E.solved) return renderDone();
+  if(E.solved) return E.type==='solve'&&TESTS[E.p.slug]?renderSolveDone():renderDone();
   if(E.type==='quiz'){
     const q=E.q, labels=['Which pattern solves this?','Time complexity of the best solution?'];
     b.innerHTML=`<div class="ex">${header()}<div class="prompt">${labels[q]}</div><div class="qopts">${E.opts[q].map(o=>{ const pk=E.pick[q]; const cls=pk==null?'':o===E.ans[q]?'ok':o===pk?'bad':''; return `<button class="qo ${cls}" ${pk!=null?'disabled':''} onclick="pickOpt(${JSON.stringify(o).replace(/"/g,'&quot;')})">${esc(o)}</button>`; }).join('')}</div><div class="msg ${E.msgCls||''}">${E.msg||'Choose one'}</div></div>`;
@@ -581,7 +611,9 @@ function render(){
     const first=ins.find((x,i)=>E.ok[i]!==true&&(E.cur==null||+x.dataset.i===E.cur))||ins.find((x,i)=>E.ok[i]!==true); if(first) setTimeout(()=>first.focus(),30);
     return;
   }
-  if(E.type==='solve'){
+  if(E.type==='solve'){ renderSolve(); return; }
+}
+function renderSolveLegacy(){ const b=$('pBody'), bot=$('pBottom');
     b.innerHTML=`<div class="ex">${header()}<div class="prompt">Solve it for real on LeetCode</div>
       <ol class="muted" style="text-align:left;max-width:560px;margin:0 auto;line-height:1.8"><li>Open the problem, choose <b>C#</b>.</li><li>4 steps: understand → brute force → improve → code &amp; test.</li><li>Stuck 25 min? Look at the solution, close it, type it yourself.</li><li>Come back and tell how it went.</li></ol>
       <div class="row" style="justify-content:center;margin-top:1rem"><a class="btn pri" href="${LC(E.p)}" target="_blank" rel="noopener" onclick="E.started=true;act()"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open on LeetCode</a><button class="btn" onclick="E.showSol=!E.showSol;render()">${E.showSol?'Hide':'Show'} my reference solution</button></div>
@@ -589,7 +621,6 @@ function render(){
       <div class="prompt" style="font-size:16px;margin-top:1.2rem">How did it go?</div>
       <div class="qopts"><button class="qo" onclick="solveGrade('alone')">✅ Solved alone</button><button class="qo" onclick="solveGrade('hint')">💡 Solved with a hint</button><button class="qo" onclick="solveGrade('sol')">👀 Looked at the solution</button></div></div>`;
     bot.innerHTML='';
-  }
 }
 // ---- quiz ----
 function pickOpt(o){ act(); const q=E.q; if(E.pick[q]!=null) return; E.pick[q]=o; if(o===E.ans[q]){ E.msg='Right!'; E.msgCls='ok'; sndOk(); } else { E.mistakes++; E.msg=`It's ${E.ans[q]}.`; E.msgCls='bad'; sndBad(); } render(); }
