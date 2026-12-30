@@ -877,7 +877,7 @@ function openPrepare(o){
       ${[['easy','Easy','First letters and a dot for each letter (exact length).'],['medium','Medium','Only the first letter of each word.'],['hard','Hard','No clues about the answer length.']].map(m=>`<div class="opt ${S.diff===m[0]?'on':''}" onclick="S.diff='${m[0]}';saveSettings();openPrepare(prep)"><b>${m[1]}</b><span>${m[2]}</span></div>`).join('')}
     </div>
     ${o.kind==='exam'?`<div class="small" style="color:var(--amber)">📝 ${EXAM_N} phrases · one try per phrase · no hints, no answer button · Speak mode is not used in the exam.</div>`:`<div class="row" style="justify-content:space-between">
-      <div class="row"><span class="step" style="font-weight:600">Phrases per session</span><div class="stepper"><button onclick="S.count=Math.max(5,S.count-5);saveSettings();openPrepare(prep)">−</button><b>${S.count}</b><button onclick="S.count=Math.min(50,S.count+5);saveSettings();openPrepare(prep)">+</button></div></div>
+      <div class="row"><span class="step" style="font-weight:600">Phrases per session</span>${(o.kind==='mistakes'||(o.kind==='review'&&phrases.some(isDue)))?`<b title="Review and Mistakes take all of them — stop any time, progress is saved per phrase">All ${pool.length}</b>`:`<div class="stepper"><button onclick="S.count=Math.max(5,S.count-5);saveSettings();openPrepare(prep)">−</button><b>${S.count}</b><button onclick="S.count=Math.min(50,S.count+5);saveSettings();openPrepare(prep)">+</button></div>`}</div>
       <div class="row"><span class="step" style="font-weight:600" title="Short phrases first: key word → half → full sentence">Build-up (word → phrase → sentence)</span><button class="sw ${S.build?'on':''}" onclick="S.build=!S.build;saveSettings();openPrepare(prep)"></button></div>
     </div>`}
   </div>
@@ -951,7 +951,7 @@ function stepsFor(text){
   return out.filter((s,i)=>out.indexOf(s)===i && tokens(s).length);
 }
 function startPractice(){
-  const pool=buildPool(prep).slice(0,prep.kind==='one'?prep.ids.length:prep.kind==='exam'?EXAM_N:S.count);
+  const pool=buildPool(prep).slice(0,prep.kind==='one'?prep.ids.length:prep.kind==='exam'?EXAM_N:(prep.kind==='mistakes'||(prep.kind==='review'&&phrases.some(isDue)))?999:S.count);
   if(!pool.length) return;
   closeModal();
   const items=pool.map(p=>({p,steps:prep.kind==='exam'?[p.en]:stepsFor(p.en)}));
@@ -1031,7 +1031,7 @@ function solve(extraPts){
   const it=P.items[P.i]; it.mist=(it.mist||0)+E.mistakes; it.hint=it.hint||E.hint; it.rev=it.rev||E.revealed;
   if(E.final){
     const grade=it.rev?'again':(it.mist||it.hint)?'hard':'good';
-    const c=schedule(E.p,grade); c.err=(c.err||0)+(it.mist||0)+(it.rev?1:0); if(c.err>0&&(it.mist||it.rev)) c.hide=false;
+    const c=schedule(E.p,grade); const hadErr=(c.err||0)>0&&!c.hide; if(grade==='good'){ if(hadErr) P.cleared=(P.cleared||0)+1; c.err=0; } else { c.err=(c.err||0)+(it.mist||0)+(it.rev?1:0); c.hide=false; }
     saveCard(E.p); if(P.kind==='review') P.rv++;
     if(grade!=='good') P.missed.push(E.p.id);
     clearTimeout(P.saveT); P.saveT=setTimeout(persistSession,300);
@@ -1163,6 +1163,7 @@ async function finish(){
   if(P.exam){ renderExamResult(minutes); return; }
   $('pBody').innerHTML=`<div class="sum"><div class="gain" style="font-size:24px">Session complete 🎉<small>${esc(P.deck)} · ${minutes} min added to Weekly Goals (active English)</small></div>
     <div class="big"><div class="st"><div class="k">Score</div><div class="v" style="color:var(--violet)">${P.score}</div>${P.score>=rec.score&&P.score>0?'<div class="s">🏆 best session!</div>':''}</div><div class="st"><div class="k">Accuracy</div><div class="v">${acc}%</div><div class="s">first try</div></div><div class="st"><div class="k">Best streak</div><div class="v" style="color:var(--amber)">${P.best}</div></div><div class="st"><div class="k">Time</div><div class="v">${$('pTime').textContent}</div><div class="s">${P.hints} hints · ${P.reveals} answers shown</div></div></div>
+    ${P.cleared?`<div class="muted" style="text-align:center;color:var(--green)">✓ ${P.cleared} phrase${P.cleared>1?'s':''} right on the first try — removed from Mistakes</div>`:''}
     ${missed.length?`<div class="card"><h2><i class="fa-solid fa-circle-xmark" style="color:var(--red)"></i> To practise again <span class="sub">${missed.length}</span></h2><div class="list">${missed.map(p=>`<div class="it"><div><div class="en">${esc(p.en)}</div><div class="pt">${esc(p.pt)}</div></div></div>`).join('')}</div></div>`:'<div class="muted" style="text-align:center">Everything right on the first try. 💪</div>'}
     <div class="row" style="justify-content:center;margin-top:1rem">${missed.length?`<button class="btn pri" onclick="prep={kind:'one',ids:${JSON.stringify(missed.map(p=>p.id)).replace(/"/g,'&quot;')}};startPractice()"><i class="fa-solid fa-rotate"></i> Practise these now</button>`:''}<button class="btn" onclick="exitPractice(true)">Done</button></div></div>`;
   $('pBottom').innerHTML=''; $('pBody').scrollTop=0;
