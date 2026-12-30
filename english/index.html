@@ -197,6 +197,13 @@ body{
 .hm-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:var(--text-3)}
 .hm-legend .hm-cell{width:11px;height:11px;aspect-ratio:auto;display:inline-block;margin-left:8px}
 .hm-legend .hm-cell:first-child{margin-left:0}
+.entimer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card,#161d2e);border:1px solid rgba(255,180,61,.3);border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13px}
+.entimer.on{border-color:rgba(255,180,61,.7);box-shadow:0 0 0 1px rgba(255,180,61,.25) inset}
+.entimer .clock{font:700 20px 'JetBrains Mono',monospace;color:#ffb43d;margin-left:auto}
+.entimer .tbtn{border:0;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}
+.entimer .tbtn.go{background:#ffb43d;color:#1a1300}.entimer .tbtn.stop{background:#ff5b6e;color:#fff}.entimer .tbtn.ghost{background:transparent;color:var(--text-2,#9aa7c2);border:1px solid rgba(255,255,255,.12)}
+.entimer .dot{width:9px;height:9px;border-radius:50%;background:#ff5b6e;animation:enp 1.2s infinite}@keyframes enp{50%{opacity:.3}}
+.entimer .msg{color:var(--text-2,#9aa7c2)}
 .min-hint{font-size:12px;color:var(--text-2);background:rgba(255,180,61,.08);border:1px solid rgba(255,180,61,.22);border-radius:11px;padding:9px 13px;margin-bottom:12px}
 .min-hint i{color:var(--amber);margin-right:5px}
 .now-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:1.6rem;padding:1rem 1.3rem;border-radius:var(--radius);cursor:pointer;background:linear-gradient(135deg,rgba(91,140,255,.16),rgba(124,91,255,.12));border:1px solid rgba(124,91,255,.35);transition:transform .2s,border-color .2s}
@@ -447,7 +454,8 @@ body{
   </div>
 
   <div class="sec-title"><i class="fa-solid fa-list-check"></i> Detailed study plan<span class="day-badge" id="dayTotal">60 min</span></div>
-  <p class="min-hint"><i class="fa-solid fa-battery-quarter"></i> <b>Busy day?</b> Tap the <b>circle</b> of a task to mark it done. Only <b>today's</b> tasks add minutes to Weekly Goals; ticking other days just marks them done. Do the <b>30-min minimum</b> (10 min listening with transcript + 10 min Anki + 10 min speaking out loud) and mark the day. That's exactly the daily minimum of the 365 challenge. Every task you tick counts as active English in Weekly Goals and in the 365 challenge.</p>
+  <div class="entimer" id="enTimer"></div>
+  <p class="min-hint"><i class="fa-solid fa-stopwatch"></i> <b>Minutes come only from the timer.</b> Press <b>Start</b> when you begin studying and <b>Stop</b> when you finish — that time goes to Weekly Goals (Solo English) and the 365 challenge. Ticking a task only marks it done. <b>Busy day?</b> Do the 30-min minimum (10 min listening with transcript + 10 min Anki + 10 min speaking out loud) with the timer running.</p>
   <div class="day-tabs" id="dayTabs"></div>
   <div id="makeupBar"></div>
   <div class="tasks" id="taskList"></div>
@@ -1021,13 +1029,13 @@ function nextDayIdx(wi){
   for(let di=0;di<ds.length;di++){ if(!isDayResolved(wi,di)) return di; }
   return 0;
 }
-// ===== Sync with Weekly Goals: every English task you tick adds its minutes as active English for TODAY =====
+// ===== Weekly Goals: minutes come ONLY from the start/stop timer (below). Ticking a task just marks it done. =====
 // Stored in fitness_log, kind 'tech_task', one row per task (cid tt-<task key>); unticking removes it.
 // Tasks marked as tech / job (not English) and "Background listening" (passive) are not counted.
 function taskMinutes(t){ if(!t||t.track) return 0; const m=/(\d+)\s*min/.exec(t.time||''); if(m) return +m[1]; const h=/(\d+)\s*h\b/.exec(t.time||''); return h? +h[1]*60 : 0; }
 function todayLocal(){ const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
 async function syncTechTask(k,minutes,on,title){
-  if(!sb||!minutes) return;
+  if(!sb||on) return; // ticks never add minutes — only the timer does. Unticking still removes old rows.
   const cid='tt-'+k;
   const r = on ? await sb.from('fitness_log').upsert({cid,kind:'tech_task',entry_date:todayLocal(),num1:minutes,num2:null,label:String(title||'').slice(0,120)},{onConflict:'cid'})
                : await sb.from('fitness_log').delete().eq('cid',cid);
@@ -2076,6 +2084,64 @@ function resetProgress(){
   closeModal();
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+// ===== Solo English timer (same running timer as Weekly Goals: fitness_log kind 'timer_active') =====
+const EN_TIMER_CID='timer-active-leticia';
+let enTimer=null, enTimerMsg='';
+const pad2=n=>String(n).padStart(2,'0');
+const enHm=min=>{ min=((min%1440)+1440)%1440; return pad2(Math.floor(min/60))+':'+pad2(min%60); };
+const enIso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const enEl=ms=>{ const t=Math.max(0,Math.floor(ms/1000)); return Math.floor(t/3600)+':'+pad2(Math.floor(t%3600/60))+':'+pad2(t%60); };
+const EN_ACTS={solo:'Solo English',tread:'Treadmill',passive:'Passive English'};
+function renderEnTimer(){
+  const el=document.getElementById('enTimer'); if(!el) return;
+  if(enTimer){
+    const other=enTimer.act!=='solo';
+    el.className='entimer on';
+    el.innerHTML=`<span class="dot"></span><b>${EN_ACTS[enTimer.act]||enTimer.act}</b><span class="msg">started ${new Date(enTimer.start).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}${other?' · running from Weekly Goals':''}</span>
+      <span class="clock" id="enClock">${enEl(Date.now()-enTimer.start)}</span>
+      ${other?'':'<button class="tbtn stop" onclick="enTimerStop()"><i class="fa-solid fa-stop"></i> Stop</button><button class="tbtn ghost" onclick="enTimerDiscard()">Discard</button>'}`;
+  } else {
+    el.className='entimer';
+    el.innerHTML=`<i class="fa-solid fa-stopwatch" style="color:#ffb43d"></i><b>Solo English timer</b><span class="msg">${enTimerMsg||'Start it before you study — only timed minutes count.'}</span>
+      <button class="tbtn go" style="margin-left:auto" onclick="enTimerStart()"><i class="fa-solid fa-play"></i> Start</button>`;
+  }
+}
+setInterval(()=>{ const c=document.getElementById('enClock'); if(c&&enTimer) c.textContent=enEl(Date.now()-enTimer.start); },1000);
+async function enTimerLoad(){
+  if(!sb) return renderEnTimer();
+  const r=await sb.from('fitness_log').select('num1,label').eq('cid',EN_TIMER_CID).maybeSingle();
+  enTimer=null; if(r.data){ try{ enTimer=Object.assign({start:+r.data.num1},JSON.parse(r.data.label||'{}')); }catch(e){} }
+  renderEnTimer();
+}
+async function enTimerStart(){
+  if(enTimer||!sb){ if(!sb){ enTimerMsg='Offline — sign in to use the timer.'; renderEnTimer(); } return; }
+  await enTimerLoad(); if(enTimer) return; // another device already started one
+  enTimer={act:'solo',start:Date.now(),desc:'English Plan',tag:''}; enTimerMsg=''; renderEnTimer();
+  const r=await sb.from('fitness_log').upsert({cid:EN_TIMER_CID,kind:'timer_active',entry_date:enIso(new Date()),num1:enTimer.start,num2:null,label:JSON.stringify({act:'solo',desc:'English Plan',tag:''})},{onConflict:'cid'});
+  if(r.error){ enTimerMsg='Timer not saved — '+r.error.message; enTimer=null; renderEnTimer(); }
+}
+async function enTimerDiscard(){ if(!enTimer) return; enTimer=null; enTimerMsg='Timer discarded.'; renderEnTimer(); if(sb) await sb.from('fitness_log').delete().eq('cid',EN_TIMER_CID); }
+async function enTimerStop(){
+  if(!enTimer||enTimer.act!=='solo') return;
+  const t=enTimer, startD=new Date(t.start); let minutes=Math.round((Date.now()-t.start)/60000);
+  enTimer=null; renderEnTimer();
+  await sb.from('fitness_log').delete().eq('cid',EN_TIMER_CID);
+  if(minutes<1){ enTimerMsg='Under 1 minute — nothing saved.'; renderEnTimer(); return; }
+  minutes=Math.min(minutes,12*60);
+  const date=enIso(startD), s=enHm(startD.getHours()*60+startD.getMinutes()), e=enHm(startD.getHours()*60+startD.getMinutes()+minutes);
+  try{
+    const cid=`solo-leticia-${date}`;
+    const cur=await sb.from('fitness_log').select('num1').eq('cid',cid).maybeSingle();
+    const total=(+(cur.data&&cur.data.num1)||0)+minutes;
+    const a=await sb.from('fitness_log').upsert({cid,kind:'solo',entry_date:date,num1:total,num2:null,label:null},{onConflict:'cid'}); if(a.error) throw a.error;
+    const b=await sb.from('fitness_log').insert({cid:'sess-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:'session',entry_date:date,num1:minutes,num2:null,label:JSON.stringify({a:'solo',s,e})}); if(b.error) throw b.error;
+    enTimerMsg=`✓ +${minutes} min saved to Weekly Goals (${s}–${e}).`;
+  }catch(err){ enTimerMsg='Save failed — '+(err.message||err); }
+  renderEnTimer();
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) enTimerLoad(); });
+renderEnTimer(); enTimerLoad();
 </script>
 <a href="../index.html" title="Back to hub" style="position:fixed;bottom:14px;left:14px;z-index:400;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:20px;background:rgba(18,24,38,.9);border:1px solid rgba(255,255,255,.14);color:#cfd6e6;text-decoration:none;font:600 12px/1 'Inter',sans-serif;backdrop-filter:blur(6px);box-shadow:0 6px 20px rgba(0,0,0,.4)"><span style="font-size:14px">⌂</span> Hub</a>
 </body>
