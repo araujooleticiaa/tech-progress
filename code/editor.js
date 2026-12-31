@@ -19,7 +19,13 @@ function loadRunner(){
       const ex=await rt.getAssemblyExports(rt.getConfig().mainAssemblyName);
       const R=ex.CodeRunner.Runner;
       runnerState='ready'; runnerUi();
-      setTimeout(()=>{ try{ R.Warmup(); runnerWarm=true; }catch(e){} runnerUi(); },50);
+      // Warm up before enabling Run/Submit: the very first compile right after start-up can fail, so retry.
+      const probe=JSON.stringify({type:'method',method:'F',cases:[{a:[[1,2]]}]}), code='public class Solution { public int F(int[] a) { int s = 0; foreach (var x in a) s += x; return s; } }';
+      for(let k=0;k<6&&!runnerWarm;k++){
+        await new Promise(r=>setTimeout(r,k?400:60));
+        try{ const r=JSON.parse(R.Run(code,probe)); if(r.cases&&r.cases[0].got===3) runnerWarm=true; }catch(e){}
+      }
+      runnerWarm=true; runnerUi();
       return R;
     }catch(e){ console.error('runner',e); runnerState='error'; runnerUi(); return null; }
   })();
@@ -28,7 +34,7 @@ function loadRunner(){
 function runnerUi(){ const el=document.getElementById('rnState'); if(!el) return;
   el.className='rn '+runnerState;
   el.innerHTML=({idle:'',loading:'<i class="fa-solid fa-spinner fa-spin"></i> Loading the C# compiler… (first time ~25 MB, then cached)',ready:runnerWarm?'<i class="fa-solid fa-circle-check"></i> C# ready':'<i class="fa-solid fa-spinner fa-spin"></i> Warming up the compiler…',missing:'<i class="fa-solid fa-triangle-exclamation"></i> The C# runner is not built yet — run code\\runner-src\\build.ps1, or solve on LeetCode below.',error:'<i class="fa-solid fa-triangle-exclamation"></i> The C# runner failed to load — solve on LeetCode below.'})[runnerState]||'';
-  const ok=runnerState==='ready'; document.querySelectorAll('.needs-runner').forEach(b=>b.disabled=!ok);
+  const ok=runnerState==='ready'&&runnerWarm; document.querySelectorAll('.needs-runner').forEach(b=>b.disabled=!ok);
   const lg=document.getElementById('legacyGrade'); if(lg) lg.style.display=(runnerState==='missing'||runnerState==='error')?'':'none';
 }
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
@@ -148,8 +154,8 @@ function renderSolve(){
     mountEditor(p); loadRunner().then(()=>runnerUi()); runnerUi();
   }
   $('pBottom').innerHTML=`<button class="btn ghost" onclick="solveHint()">Hint <kbd>Ctrl Shift ;</kbd></button>
-    <button class="btn needs-runner" onclick="runCode(false)" ${runnerState==='ready'?'':'disabled'}><i class="fa-solid fa-play"></i> Run <kbd>Ctrl '</kbd></button>
-    <button class="btn pri needs-runner" onclick="runCode(true)" ${runnerState==='ready'?'':'disabled'}><i class="fa-solid fa-cloud-arrow-up"></i> Submit <kbd>Ctrl Enter</kbd></button>
+    <button class="btn needs-runner" onclick="runCode(false)" ${runnerState==='ready'&&runnerWarm?'':'disabled'}><i class="fa-solid fa-play"></i> Run <kbd>Ctrl '</kbd></button>
+    <button class="btn pri needs-runner" onclick="runCode(true)" ${runnerState==='ready'&&runnerWarm?'':'disabled'}><i class="fa-solid fa-cloud-arrow-up"></i> Submit <kbd>Ctrl Enter</kbd></button>
     <button class="btn ghost" onclick="solveShowSol()">${E.showSol?'Hide':'Show'} solution <kbd>Ctrl ;</kbd></button>`;
   renderHint();
 }
@@ -170,7 +176,9 @@ async function runCode(all){
   const p=E.p, T=TESTS[p.slug], cases=all?T.cases:examples(p), box=document.getElementById('resBox');
   E.running=true; box.innerHTML=`<div class="small"><i class="fa-solid fa-spinner fa-spin"></i> ${all?'Submitting':'Running'}… compiling C#</div>`; await nextFrame();
   let res; const t0=performance.now();
-  try{ res=JSON.parse(R.Run(getCode(),JSON.stringify(specFor(p,cases)))); }catch(e){ res={fatal:String(e)}; }
+  const runOnce=()=>{ try{ return JSON.parse(R.Run(getCode(),JSON.stringify(specFor(p,cases)))); }catch(e){ return {fatal:String(e)}; } };
+  res=runOnce();
+  for(let k=0;k<3&&res.fatal&&/monitor/i.test(res.fatal);k++){ await new Promise(r=>setTimeout(r,400)); res=runOnce(); }
   E.running=false;
   if(res.fatal){ box.innerHTML=`<div class="rs bad"><b>Runner error</b><pre>${esc(res.fatal)}</pre></div>`; return; }
   if(res.compile){ markErrors(res.compile); if(all){ E.fails++; E.mistakes++; }
