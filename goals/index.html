@@ -267,6 +267,19 @@ textarea:focus{outline:none;border-color:var(--accent)}
 .srrev{font-size:12.5px;color:var(--text-2)}
 .srrev summary{cursor:pointer;color:var(--text);font-weight:600}
 .srrev div{margin-top:6px;line-height:1.5}.srrev div b{display:block;font-size:11px;color:var(--text-3)}
+
+.wksum{display:flex;flex-direction:column;gap:4px;margin:.2rem 0 .8rem;font-size:13.5px}
+.wksum .up{color:var(--green)}.wksum .down{color:var(--red)}.wkper span{margin-right:8px;font-size:12px}
+.nudge{display:flex;align-items:center;gap:12px;background:rgba(91,140,255,.08);border:1px solid rgba(91,140,255,.35);border-radius:14px;padding:.8rem 1rem;margin-bottom:1rem;font-size:13.5px}
+.nudge>i{color:var(--accent);font-size:18px}.nudge>div{flex:1}
+.srclink{cursor:pointer;text-decoration:underline dotted;color:var(--text-2)}.srclink:hover{color:var(--text)} a.srclink.small{font-size:12px;display:inline-block;margin-top:4px}
+.srcbg{position:fixed;inset:0;background:rgba(5,8,15,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
+.srcbox{background:var(--card,#161d2e);border:1px solid var(--border);border-radius:16px;padding:1rem 1.2rem;max-width:560px;width:100%;max-height:85vh;overflow:auto;font-size:13.5px}
+.srch{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.6rem}
+.srct{width:100%;border-collapse:collapse}.srct td{padding:.5rem .3rem;border-top:1px solid var(--border);vertical-align:top}.srct td.n{text-align:right;white-space:nowrap;font-weight:600}
+.srct tr.warn td{background:rgba(255,180,61,.06)}.srct tr.tot td{font-weight:700;border-top:2px solid var(--border)}
+
+.tm-m{font-size:12.5px;color:var(--text-2)}.tm-cmp{margin-top:.6rem;padding:.6rem .8rem;border-radius:10px;background:rgba(40,217,176,.07);border:1px solid rgba(40,217,176,.3);font-size:13px}
 </style>
 <script src="../auth.js"></script>
 </head>
@@ -305,15 +318,17 @@ textarea:focus{outline:none;border-color:var(--accent)}
     <div class="stat"><div class="ic" style="background:rgba(255,180,61,.14);color:var(--amber)"><i class="fa-solid fa-trophy"></i></div><div class="v" id="stBest">–</div><div class="l">weeks at 90%+</div></div>
   </div>
 
+  <div id="reviewNudge"></div>
   <div id="alerts365"></div>
   <div class="panel p365" id="p365Panel">
     <div class="ph"><h2><i class="fa-solid fa-fire" style="color:var(--red)"></i> 365 · Blood in the eyes</h2><span class="muted" id="p365Day">–</span></div>
     <div class="top">
       <div><div class="big" id="p365Streak">0</div><div class="muted">day streak · best <b id="p365Best">0</b></div></div>
       <div class="today">
-        <div style="display:flex;justify-content:space-between;font-size:13px"><b>Today · active English</b><span id="p365Today">0 / 30 min</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px"><b>Today · active English</b><span id="p365Today" class="srclink" onclick="showSources(TODAY)" title="Where do these minutes come from?">0 / 30 min</span></div>
         <div class="tbar"><div id="p365Bar" style="width:0%"></div></div>
         <div class="muted" id="p365Note">Solo, Preply / Conversation, speaking and journal count. Passive does not.</div>
+        <a class="srclink small" onclick="showSources(TODAY)"><i class="fa-solid fa-magnifying-glass"></i> Where do today's minutes come from?</a>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">
         <button class="btn" onclick="toggleEmerg()"><i class="fa-solid fa-truck-medical"></i> Emergency plan</button>
@@ -447,8 +462,9 @@ textarea:focus{outline:none;border-color:var(--accent)}
         <button class="btn icon" onclick="shiftWeek(1)"><i class="fa-solid fa-chevron-right"></i></button>
       </div>
     </div>
+    <div id="wkSum" class="wksum"></div>
     <div id="goals"></div>
-    <div class="review">
+    <div class="review" id="reviewBox">
       <div><label>✅ What worked this week</label><textarea id="rvGood" placeholder="e.g. treadmill at 6am worked every day"></textarea></div>
       <div><label>🔧 What to adjust</label><textarea id="rvAdjust" placeholder="e.g. solo English at 7pm failed 3 times — move it"></textarea></div>
     </div>
@@ -617,7 +633,7 @@ async function loadAll(){
       else if(r.kind==='reward') game.rewards.push({cid:r.cid,date:r.entry_date,name:r.label||'Reward',cost:+r.num2||1,claimed:(+r.num1||0)>0});
       else if(r.kind==='speak'){ game.speaks.push({date:r.entry_date,sec:+r.num1||0}); if(r.entry_date>=PLAN_START){ const x=day(r.entry_date); x.speakSec+=(+r.num1||0); if((+r.num1||0)>=120) x.speak++; } }
       else if(r.kind==='journal') game.journal.push({cid:r.cid,date:r.entry_date,words:+r.num1||0,text:r.label||''});
-      else if(r.kind==='speak_test') game.tests[r.cid.replace('test-','')]={cid:r.cid,date:r.entry_date,self:r.num1,teacher:r.num2};
+      else if(r.kind==='speak_test'){ let m=null; try{ const j=JSON.parse(r.label||''); m=j&&j.m||null; }catch(e){} game.tests[r.cid.replace('test-','')]={cid:r.cid,date:r.entry_date,self:r.num1,teacher:r.num2,m}; }
       else if(r.kind==='review'){ try{ game.reviews[r.entry_date]=JSON.parse(r.label||'{}'); }catch(e){} }
       else if(r.kind==='weight') game.weights.push({cid:r.cid,date:r.entry_date,kg:+r.num1||0});
       else if(r.kind==='timer_active'){ try{ timer=Object.assign({start:+r.num1},JSON.parse(r.label||'{}')); }catch(e){} }
@@ -838,7 +854,17 @@ function renderCheckin(){
     </div>`).join('')+`<select id="convType" title="Type of free conversation" style="background:var(--bg-2);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;padding:.55rem .7rem;border-radius:10px">${CONV_TYPES.map(c=>`<option ${x.convType===c?'selected':''}>${c}</option>`).join('')}</select>`;
 }
 
+function renderReviewNudge(){
+  const el=document.getElementById('reviewNudge'); if(!el) return;
+  const wd=(parseISO(TODAY).getDay()+6)%7; // 0 = Monday … 6 = Sunday
+  const mon = wd===6 ? CUR_MON : wd===0 ? addDays(CUR_MON,-7) : null; // Sunday: this week · Monday: last week
+  const rv=mon&&game.reviews[mon];
+  if(!mon||!dataLoaded||mon<PLAN_START||(rv&&(rv.good||rv.adjust))){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="nudge"><i class="fa-solid fa-flag-checkered"></i><div><b>Sunday review</b> · ${wd===6?'this week':'last week'} (${shortDate(mon)} – ${shortDate(addDays(mon,6))}) has no review yet. 2 minutes: what worked, what to adjust.</div><button class="btn go" onclick="openReview('${mon}')">Write it</button></div>`;
+}
+function openReview(mon){ weekOffset=Math.round((parseISO(mon)-parseISO(CUR_MON))/(7*864e5)); renderAll(); const b=document.getElementById('reviewBox'); b.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>document.getElementById('rvGood').focus(),400); }
 function renderWeek(){
+  renderReviewNudge();
   const mon=addDays(CUR_MON,7*weekOffset), days=weekDays(mon), t=weekTotals(mon);
   document.getElementById('weekLbl').textContent = `Week ${CUR_IDX+weekOffset+1} · ${shortDate(mon)} – ${shortDate(days[6])}`;
   document.getElementById('weekPrev').style.opacity = CUR_IDX+weekOffset===0 ? .35 : 1;
@@ -870,6 +896,10 @@ function renderWeek(){
   ];
   const daysTblEl=document.getElementById('daysTbl'); if(daysTblEl) daysTblEl.innerHTML=`<tr><th></th>${days.map((d,i)=>`<th>${names[i]}<br>${parseISO(d).getDate()}</th>`).join('')}</tr>`+
     rows.map(([n,f])=>`<tr><td>${n}</td>${days.map(f).join('')}</tr>`).join('');
+  { const sc=weekScore(t), [c1,l1]=statusOf(sc), idx=CUR_IDX+weekOffset;
+    const prev=idx>0?weekScore(weekTotals(addDays(mon,-7))):null, dlt=prev==null?null:Math.round((sc-prev)*100);
+    const per=GOALS.map(g=>{ if(idx<=0) return ''; const a1=Math.min(1,goalValue(g,t)/g.goal), a0=Math.min(1,goalValue(g,weekTotals(addDays(mon,-7)))/g.goal), d=Math.round((a1-a0)*100); return d?`<span class="${d>0?'up':'down'}">${g.name} ${d>0?'▲':'▼'}${Math.abs(d)}</span>`:''; }).filter(Boolean).join(' ');
+    document.getElementById('wkSum').innerHTML=`<div><b>Week score ${Math.round(sc*100)}%</b> <span class="pill ${c1}">${({g:'🟢',y:'🟡',r:'🔴'})[c1]} ${l1}</span>${prev!=null?` <span class="muted">· last week ${Math.round(prev*100)}% <b class="${dlt>=0?'up':'down'}">${dlt>=0?'▲':'▼'}${Math.abs(dlt)}</b></span>`:''}</div>${per?`<div class="muted wkper">vs last week: ${per}</div>`:''}`; }
   const rv=game.reviews[mon]||{}, a=document.activeElement;
   if(a!==document.getElementById('rvGood')) document.getElementById('rvGood').value=rv.good||'';
   if(a!==document.getElementById('rvAdjust')) document.getElementById('rvAdjust').value=rv.adjust||'';
@@ -1051,6 +1081,28 @@ async function claimReward(cid){
 const START_365='2026-12-23', BASE_MIN=30;
 function journalMin(d){ return Math.min(30, Math.round(game.journal.filter(j=>j.date===d).reduce((a,j)=>a+j.words,0)/6)); } // ~6 words a minute
 function activeMin(d){ const x=data[d]||{}; return Math.round((x.solo||0)+(x.tech||0)+(x.preply?(x.preplyMin||50):0)+(x.conv?(x.convMin||CONV_MIN):0)+(x.speakSec||0)/60+journalMin(d)); }
+// Every minute of active English for a day, with where it came from.
+function sourcesOf(d){
+  const x=data[d]||{}, ss=(sessions[d]||[]).slice().sort((a,b)=>(a.s||'').localeCompare(b.s||'')), L=[];
+  const sum=a=>ss.filter(b=>b.a===a).reduce((t,b)=>t+(+b.min||0),0);
+  ss.filter(b=>b.a==='solo').forEach(b=>L.push({k:'Solo English',how:'⏱ timer',when:`${b.s}–${b.e}`,min:b.min}));
+  const soloExtra=(x.solo||0)-sum('solo'); if(soloExtra>0) L.push({k:'Solo English',how:'✍️ minutes typed in the check-in (no timer)',when:'',min:soloExtra,warn:true});
+  ss.filter(b=>b.a==='pg').forEach(b=>L.push({k:'Phrase Gym',how:'⏱ active practice time',when:`${b.s}–${b.e}`,min:b.min}));
+  const pgExtra=(x.pg||0)-sum('pg'); if(pgExtra>0) L.push({k:'Phrase Gym',how:'⏱ practice (no times saved)',when:'',min:pgExtra});
+  if(x.preply){ const p=ss.filter(b=>b.a==='preply'); if(p.length) p.forEach(b=>L.push({k:'Preply class',how:'👩‍🏫 logged with times',when:`${b.s}–${b.e}`,min:b.min})); else L.push({k:'Preply class',how:'👩‍🏫 marked done, no times → counts 50 min',when:'',min:50,warn:true}); }
+  if(x.conv){ const p=ss.filter(b=>b.a==='conv'); if(p.length) p.forEach(b=>L.push({k:'Conversation',how:'💬 '+(x.convType||'')+' · logged with times',when:`${b.s}–${b.e}`,min:b.min})); else L.push({k:'Conversation',how:'💬 '+(x.convType||'')+' · marked done, no times → counts '+CONV_MIN+' min',when:'',min:CONV_MIN,warn:true}); }
+  if(x.speakSec){ const n=game.speaks.filter(r=>r.date===d).length; L.push({k:'Speaking',how:`🎙️ ${n} recording${n>1?'s':''} (${fmtSec(x.speakSec)})`,when:'',min:Math.round(x.speakSec/60*10)/10}); }
+  const jm=journalMin(d); if(jm){ const w=game.journal.filter(j=>j.date===d).reduce((a,j)=>a+j.words,0); L.push({k:'Journal',how:`✍️ ${w} words (~6 words a minute, max 30 min)`,when:'',min:jm}); }
+  return L;
+}
+function showSources(d){
+  const L=sourcesOf(d), tot=activeMin(d), x=data[d]||{};
+  let m=document.getElementById('srcModal'); if(!m){ m=document.createElement('div'); m.id='srcModal'; m.className='srcbg'; m.onclick=e=>{ if(e.target===m) m.remove(); }; document.body.appendChild(m); }
+  m.innerHTML=`<div class="srcbox"><div class="srch"><b>${parseISO(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})} · ${tot} min active English</b><button class="btn icon" onclick="document.getElementById('srcModal').remove()"><i class="fa-solid fa-xmark"></i></button></div>
+    ${L.length?`<table class="srct">${L.map(r=>`<tr class="${r.warn?'warn':''}"><td><b>${r.k}</b><div class="muted">${r.how}</div></td><td class="muted">${r.when}</td><td class="n">${r.min} min</td></tr>`).join('')}<tr class="tot"><td>Total</td><td></td><td class="n">${tot} min</td></tr></table>`:'<div class="muted" style="padding:1rem 0">Nothing counted on this day.</div>'}
+    ${(x.passive||0)?`<div class="muted" style="margin-top:.6rem">🎧 Passive English: ${fmtH(x.passive)}h (does not count as active).</div>`:''}
+    <div class="muted" style="margin-top:.6rem">Ticked English Plan tasks never add minutes — only the timer, Phrase Gym, classes, recordings and the journal. Lines in yellow were not timed.</div></div>`;
+}
 function anyEnglish(d){ const x=data[d]||{}; return activeMin(d)>0 || (x.passive||0)>0; }
 const PEN={
   1:{title:'1st zero day', tasks:[['auto','Recovery day: 60 min of active English the next day'],['t','7 days without Instagram'],['t','Record a 3-min audio in English: why I failed and what I change']]},
@@ -1126,7 +1178,7 @@ function render365(){
   for(let i=0;i<53*7;i++){ const d=addDays(first,i); const info=R.days[d];
     let c = d<START_365 ? 'f' : (info ? ({g:'g',y:'y',z:'z',s:'s',open:''}[info.st]||'') : 'f');
     if(d===TODAY) c+=' t';
-    cells.push(`<i class="${c}" title="${shortDate(d)}${info?` · ${info.a}/${info.req} min`:''}"></i>`); }
+    cells.push(`<i class="${c}" title="${shortDate(d)}${info?` · ${info.a}/${info.req} min — click for details`:''}"${info?` onclick="showSources('${d}')" style="cursor:pointer"`:''}></i>`); }
   document.getElementById('grid365').innerHTML=cells.join('');
   // red alert after 18:00 when today is not done
   const h=new Date().getHours(), left=R.todayReq-R.todayA;
@@ -1153,7 +1205,8 @@ function fmtSec(s){ s=Math.round(s); return Math.floor(s/60)+':'+String(s%60).pa
 async function recStart(){
   try{
     rec.stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    rec.chunks=[]; rec.blob=null; rec.mr=new MediaRecorder(rec.stream);
+    rec.chunks=[]; rec.blob=null; rec.text=''; rec.mr=new MediaRecorder(rec.stream, rec.mode==='test'?{audioBitsPerSecond:24000}:undefined);
+    if(rec.mode==='test') startTranscript();
     rec.mr.ondataavailable=e=>{ if(e.data.size) rec.chunks.push(e.data); };
     rec.mr.onstop=()=>{ rec.blob=new Blob(rec.chunks,{type:rec.mr.mimeType||'audio/webm'}); rec.stream.getTracks().forEach(t=>t.stop()); const a=document.getElementById('recAudio'); a.src=URL.createObjectURL(rec.blob); a.style.display='block'; renderSpeak(); };
     rec.mr.start(); rec.start=Date.now(); rec.secs=0;
@@ -1161,7 +1214,34 @@ async function recStart(){
     document.getElementById('recAudio').style.display='none'; renderSpeak();
   }catch(e){ document.getElementById('recMsg').textContent='Microphone not available: '+(e.message||e); }
 }
-function recStop(){ if(rec.mr&&rec.mr.state==='recording'){ clearInterval(rec.timer); rec.secs=(Date.now()-rec.start)/1000; rec.mr.stop(); } }
+function recStop(){ if(rec.mr&&rec.mr.state==='recording'){ clearInterval(rec.timer); rec.secs=(Date.now()-rec.start)/1000; rec.mr.stop(); } stopTranscript(); }
+// Live transcript for the monthly test (browser speech recognition, Chrome/Edge). Used only for the metrics.
+let trRec=null, trOn=false, trFinal='';
+function startTranscript(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; trFinal=''; rec.text=''; if(!SR) return;
+  trOn=true; trRec=new SR(); trRec.lang='en-US'; trRec.continuous=true; trRec.interimResults=true;
+  trRec.onresult=e=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const r=e.results[i]; if(r.isFinal) trFinal+=r[0].transcript+' '; else interim+=r[0].transcript; } rec.text=(trFinal+interim).trim(); const m=document.getElementById('recMsg'); if(m) m.textContent='📝 '+(rec.text.split(/\s+/).filter(Boolean).length)+' words heard'; };
+  trRec.onend=()=>{ if(trOn) try{ trRec.start(); }catch(e){} };
+  try{ trRec.start(); }catch(e){}
+}
+function stopTranscript(){ trOn=false; try{ trRec&&trRec.stop(); }catch(e){} rec.text=(trFinal||rec.text||'').trim()||rec.text||''; }
+const FILLERS=['um','uh','er','ah','hmm','like','you know','i mean','actually','basically'];
+function speechMetrics(text,secs){
+  const w=(text.toLowerCase().match(/[a-z']+/g)||[]), uniq=new Set(w.filter(x=>x.length>2)).size, low=' '+w.join(' ')+' ';
+  const fillers=FILLERS.reduce((a,f)=>a+(low.split(' '+f+' ').length-1),0);
+  return {sec:Math.round(secs),words:w.length,wpm:secs>0?Math.round(w.length/(secs/60)):0,uniq,fillers};
+}
+const blobToB64=b=>new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(String(fr.result).split(',')[1]||''); fr.readAsDataURL(b); });
+async function playTest(k){
+  const btn=document.getElementById('tp-'+k); if(btn) btn.textContent='Loading…';
+  const r=sb?await sb.from('fitness_log').select('label').eq('cid','saudio-'+k).maybeSingle():{data:null};
+  let j=null; try{ j=JSON.parse(r.data&&r.data.label||'null'); }catch(e){}
+  if(!j||!j.b64){ if(btn) btn.textContent='No audio saved'; return; }
+  const bin=atob(j.b64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([u8],{type:j.mime||'audio/webm'}));
+  const box=document.getElementById('tx-'+k); if(box){ box.innerHTML=`<audio controls autoplay src="${url}" style="width:100%;margin:.4rem 0"></audio>${j.text?`<div class="muted" style="font-size:12.5px;line-height:1.5">📝 ${esc(j.text)}</div>`:''}`; }
+  if(btn) btn.textContent='▶ Play again';
+}
 function recDiscard(){ rec.blob=null; rec.secs=0; document.getElementById('recAudio').style.display='none'; renderSpeak(); }
 async function recSave(){
   if(!rec.blob) return;
@@ -1173,11 +1253,16 @@ async function recSave(){
   game.speaks.push({date:TODAY,sec:secs}); const x=day(TODAY); x.speakSec+=secs; if(secs>=120) x.speak++;
   await gameWrite({cid:'speak-'+uid(),kind:'speak',entry_date:TODAY,num1:secs,num2:null,label:rec.mode+' · '+rec.prompt});
   if(rec.mode==='debt') await payDebt('audio');
-  if(rec.mode==='test'){ const k=TODAY.slice(0,7); game.tests[k]={cid:'test-'+k,date:TODAY,self:null,teacher:null}; await gameWrite({cid:'test-'+k,kind:'speak_test',entry_date:TODAY,num1:null,num2:null,label:TEST_Q}); }
+  if(rec.mode==='test'){ const k=TODAY.slice(0,7), m=speechMetrics(rec.text||'',secs), old=game.tests[k]||{};
+    game.tests[k]={cid:'test-'+k,date:TODAY,self:old.self??null,teacher:old.teacher??null,m};
+    await gameWrite({cid:'test-'+k,kind:'speak_test',entry_date:TODAY,num1:old.self??null,num2:old.teacher??null,label:JSON.stringify({q:TEST_Q,m})});
+    const b64=await blobToB64(rec.blob);
+    const ok=await gameWrite({cid:'saudio-'+k,kind:'speak_audio',entry_date:TODAY,num1:secs,num2:null,label:JSON.stringify({mime:rec.blob.type||'audio/webm',b64,text:rec.text||''})});
+    if(ok===false) msg.textContent='Test saved, but the audio could not be stored online (the file was downloaded).'; }
   msg.textContent = secs>=120 ? 'Saved ✓ — counts for your Speaking goal. The audio file was downloaded.' : 'Saved ✓ — under 2 minutes, so it does not count for the Speaking goal.';
   rec.blob=null; rec.mode='practice'; document.getElementById('recAudio').style.display='none'; renderAll();
 }
-async function rateTest(k,field,val){ const t=game.tests[k]; if(!t) return; t[field]=val===''?null:+val; await gameWrite({cid:t.cid,kind:'speak_test',entry_date:t.date,num1:t.self,num2:t.teacher,label:TEST_Q}); }
+async function rateTest(k,field,val){ const t=game.tests[k]; if(!t) return; t[field]=val===''?null:+val; await gameWrite({cid:t.cid,kind:'speak_test',entry_date:t.date,num1:t.self,num2:t.teacher,label:JSON.stringify({q:TEST_Q,m:t.m||null})}); }
 function jCount(){ const n=(document.getElementById('jText').value.trim().match(/\S+/g)||[]).length; document.getElementById('jWords').textContent=n+' words'+(jDebt?` · ${Math.max(0,60-n)} to pay debt`:''); return n; }
 async function saveJournal(){
   const ta=document.getElementById('jText'), text=ta.value.trim(), words=jCount(), msg=document.getElementById('jMsg');
@@ -1204,8 +1289,11 @@ function renderSpeak(){
   const months=[]; for(let m=PLAN_START.slice(0,7); m<=TODAY.slice(0,7); ){ months.push(m); const [y,mm]=m.split('-').map(Number); m = mm===12 ? `${y+1}-01` : `${y}-${String(mm+1).padStart(2,'0')}`; }
   const opt=(v)=>['','1','2','3','4','5'].map(o=>`<option value="${o}" ${String(v??'')===o?'selected':''}>${o||'–'}</option>`).join('');
   document.getElementById('tests').innerHTML=months.map(k=>{ const t=game.tests[k], name=parseISO(k+'-01').toLocaleDateString('en-GB',{month:'short',year:'numeric'});
-    return t ? `<div>✅ <b>${name}</b> · me <select onchange="rateTest('${k}','self',this.value)">${opt(t.self)}</select> · teacher <select onchange="rateTest('${k}','teacher',this.value)">${opt(t.teacher)}</select></div>`
-             : `<div>⏳ <b>${name}</b> · not done <button class="btn" style="padding:.25rem .6rem;margin-left:6px" onclick="setRecMode('test')">Record test</button></div>`; }).join('');
+    const mt=t&&t.m?` · <span class="tm-m">${fmtSec(t.m.sec)} · <b>${t.m.wpm}</b> wpm · ${t.m.words} words · ${t.m.uniq} different · ${t.m.fillers} fillers</span> <button class="btn" id="tp-${k}" style="padding:.2rem .55rem" onclick="playTest('${k}')">▶ Listen</button>`:'';
+    return t ? `<div>✅ <b>${name}</b> · me <select onchange="rateTest('${k}','self',this.value)">${opt(t.self)}</select> · teacher <select onchange="rateTest('${k}','teacher',this.value)">${opt(t.teacher)}</select>${mt}<div id="tx-${k}"></div></div>`
+             : `<div>⏳ <b>${name}</b> · not done <button class="btn" style="padding:.25rem .6rem;margin-left:6px" onclick="setRecMode('test')">Record test</button></div>`; }).join('')
+    + (()=>{ const ks=months.filter(k=>game.tests[k]&&game.tests[k].m); if(ks.length<2) return ks.length?'<div class="muted" style="margin-top:.4rem">Next month the page compares your speed, vocabulary and fillers with this first test.</div>':''; const a=game.tests[ks[0]].m, b=game.tests[ks[ks.length-1]].m, dv=(x,y,inv)=>{ const d=y-x; return `<b style="color:${(inv?-d:d)>=0?'var(--green)':'var(--red)'}">${d>=0?'+':''}${d}</b>`; };
+      return `<div class="tm-cmp">First test → latest: speed ${a.wpm}→${b.wpm} wpm (${dv(a.wpm,b.wpm)}) · different words ${a.uniq}→${b.uniq} (${dv(a.uniq,b.uniq)}) · fillers ${a.fillers}→${b.fillers} (${dv(a.fillers,b.fillers,true)})</div>`; })();
 }
 async function saveReview(){
   const mon=addDays(CUR_MON,7*weekOffset), v={good:document.getElementById('rvGood').value.trim(),adjust:document.getElementById('rvAdjust').value.trim()};
