@@ -301,7 +301,7 @@ async function loadAll(){
       sb.from('fitness_log').select('cid,kind,entry_date,num1,num2,label').in('kind',['pg_card','pg_deck','pg_session','pg_vocab','pg_note','pg_dialog','pg_talk'])
     ]);
     if(a.error) throw a.error; if(b.error) throw b.error;
-    phrases=(a.data||[]).filter(r=>r.en&&r.en.trim()).map(r=>({id:String(r.id),en:r.en.trim(),pt:(r.pt||'').trim(),date:r.phrase_date||TODAY()}));
+    phrases=(a.data||[]).filter(r=>r.en&&r.en.trim()).map(r=>({id:String(r.id),en:r.en.trim(),pt:(r.pt||'').trim(),date:r.phrase_date||TODAY(),ca:r.created_at||''}));
     cards={}; extraDecks=[]; sessions=[]; vocab=[]; notes=[]; dialogs=[]; talks=[];
     (b.data||[]).forEach(r=>{ let j=null; try{ j=JSON.parse(r.label||'null'); }catch(e){ j=r.label; }
       if(r.kind==='pg_card' && j) cards[r.cid.slice(4)]=j;
@@ -904,7 +904,12 @@ function buildPool(o){
   if(o.kind==='one') ps=phrases.filter(p=>o.ids.includes(p.id));
   else if(o.kind==='review'){ ps=phrases.filter(isDue).sort((a,b)=>cardOf(a).due<cardOf(b).due?-1:1); if(!ps.length) ps=shuffle(phrases.filter(p=>!isNew(p))); if(!ps.length) ps=phrases.slice(); }
   else if(o.kind==='mistakes') ps=phrases.filter(hasErr).sort((a,b)=>(cardOf(b).err||0)-(cardOf(a).err||0));
-  else if(o.kind==='all') ps=[...shuffle(phrases.filter(isDue)),...shuffle(phrases.filter(isNew)),...shuffle(phrases.filter(p=>!isDue(p)&&!isNew(p)))];
+  else if(o.kind==='all'){
+    // All decks: reviews due AND new phrases in every session — the newest saved first (Phrase journal / vocabulary
+    // phrases you just added show up right away), mixed 1 new after every review, then the rest.
+    const due=shuffle(phrases.filter(isDue)), fresh=phrases.filter(isNew).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ca||'9999').localeCompare(a.ca||'9999')), mix=[];
+    while(due.length||fresh.length){ if(due.length) mix.push(due.shift()); if(fresh.length) mix.push(fresh.shift()); }
+    ps=[...mix,...shuffle(phrases.filter(p=>!isDue(p)&&!isNew(p)))]; }
   else if(o.kind==='exam'){ const learned=shuffle(phrases.filter(p=>!isNew(p))), rest=shuffle(phrases.filter(isNew)); ps=[...learned.slice(0,14),...rest,...learned.slice(14)].slice(0,EXAM_N); ps=shuffle(ps); }
   else { const d=phrases.filter(p=>deckOf(p)===o.deck); ps=[...d.filter(isDue),...shuffle(d.filter(isNew)),...shuffle(d.filter(p=>!isDue(p)&&!isNew(p)))]; }
   if(o.kind!=='exam'||S.mode==='trans'){ if(S.mode==='trans') ps=ps.filter(p=>p.pt); }
